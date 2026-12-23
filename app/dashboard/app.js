@@ -5,18 +5,79 @@ const welcome=document.getElementById("welcome");
 const sendButton=document.getElementById("send-button");
 const toast=document.getElementById("toast");
 const sidebar=document.getElementById("sidebar");
+const conversationList=document.getElementById("conversation-list");
+const heading=document.getElementById("chat-heading");
 let conversationId=localStorage.getItem("home-intelligence-conversation")||null;
 
 function notify(text){toast.textContent=text;toast.classList.add("show");setTimeout(()=>toast.classList.remove("show"),2600)}
-function addMessage(role,text){welcome.hidden=true;const row=document.createElement("div");row.className="message "+role;const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=role==="user"?"Você":"Hi";const bubble=document.createElement("div");bubble.className="bubble";bubble.textContent=text;row.append(avatar,bubble);messages.append(row);row.scrollIntoView({behavior:"smooth",block:"end"});return bubble}
+function addMessage(role,text){
+  welcome.hidden=true;
+  const row=document.createElement("div");row.className="message "+role;
+  const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=role==="user"?"Você":"Hi";
+  const bubble=document.createElement("div");bubble.className="bubble";bubble.textContent=text;
+  row.append(avatar,bubble);messages.append(row);row.scrollIntoView({behavior:"smooth",block:"end"});return bubble;
+}
 function setBusy(busy){sendButton.disabled=busy;input.disabled=busy;sendButton.textContent=busy?"…":"↑"}
-async function sendMessage(text){const message=text.trim();if(!message)return;addMessage("user",message);input.value="";input.style.height="auto";setBusy(true);const pending=addMessage("assistant","Pensando…");
-try{const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,conversation_id:conversationId})});const data=await response.json();if(!response.ok)throw new Error(data.detail||"Não foi possível enviar a mensagem.");conversationId=data.conversation_id;localStorage.setItem("home-intelligence-conversation",conversationId);pending.textContent=data.reply}
-catch(error){pending.textContent=error.message;notify("Não foi possível conectar à IA.")}
-finally{setBusy(false);input.focus()}}
+function showWelcome(){messages.replaceChildren();welcome.hidden=false;heading.textContent="Assistente"}
+function startNewChat(){
+  conversationId=null;localStorage.removeItem("home-intelligence-conversation");
+  showWelcome();renderConversationList();sidebar.classList.remove("open");input.focus();
+}
+async function loadConversation(id){
+  try{
+    const response=await fetch("/api/conversations/"+encodeURIComponent(id));
+    if(!response.ok)throw new Error("Conversa não encontrada.");
+    const data=await response.json();
+    conversationId=data.conversation_id;
+    localStorage.setItem("home-intelligence-conversation",conversationId);
+    messages.replaceChildren();welcome.hidden=true;
+    for(const item of data.messages)addMessage(item.role,item.content);
+    const selected=[...conversationList.querySelectorAll("[data-id]")].find(el=>el.dataset.id===conversationId);
+    heading.textContent=selected?.dataset.title||"Conversa";
+    sidebar.classList.remove("open");
+    renderConversationList();
+  }catch(error){
+    localStorage.removeItem("home-intelligence-conversation");conversationId=null;showWelcome();
+    notify("Não foi possível abrir essa conversa.");
+  }
+}
+async function renderConversationList(){
+  try{
+    const response=await fetch("/api/conversations");
+    if(!response.ok)throw new Error("Falha ao carregar conversas");
+    const data=await response.json();conversationList.replaceChildren();
+    if(!data.conversations.length){
+      const empty=document.createElement("div");empty.className="conversation-empty";empty.textContent="Suas conversas aparecerão aqui.";conversationList.append(empty);return;
+    }
+    for(const item of data.conversations){
+      const button=document.createElement("button");button.type="button";button.className="conversation-item"+(item.conversation_id===conversationId?" selected":"");
+      button.dataset.id=item.conversation_id;button.dataset.title=item.title;
+      const label=document.createElement("span");label.textContent=item.title;
+      button.append(label);button.addEventListener("click",()=>loadConversation(item.conversation_id));conversationList.append(button);
+    }
+  }catch(error){conversationList.textContent="Não foi possível carregar as conversas."}
+}
+async function sendMessage(text){
+  const message=text.trim();if(!message)return;
+  addMessage("user",message);input.value="";input.style.height="auto";setBusy(true);
+  const pending=addMessage("assistant","Pensando…");
+  try{
+    const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,conversation_id:conversationId})});
+    const data=await response.json();if(!response.ok)throw new Error(data.detail||"Não foi possível enviar a mensagem.");
+    conversationId=data.conversation_id;localStorage.setItem("home-intelligence-conversation",conversationId);
+    pending.textContent=data.reply;heading.textContent=message.slice(0,45);
+    await renderConversationList();
+  }catch(error){pending.textContent=error.message;notify("Não foi possível conectar à IA.")}
+  finally{setBusy(false);input.focus()}
+}
 form.addEventListener("submit",event=>{event.preventDefault();sendMessage(input.value)});
 input.addEventListener("input",()=>{input.style.height="auto";input.style.height=Math.min(input.scrollHeight,140)+"px"});
 input.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();form.requestSubmit()}});
 document.querySelectorAll(".suggestion").forEach(button=>button.addEventListener("click",()=>sendMessage(button.dataset.prompt)));
-document.getElementById("new-chat").addEventListener("click",()=>{conversationId=null;localStorage.removeItem("home-intelligence-conversation");messages.replaceChildren();welcome.hidden=false;sidebar.classList.remove("open");input.focus()});
+document.getElementById("new-chat").addEventListener("click",startNewChat);
 document.getElementById("mobile-menu").addEventListener("click",()=>sidebar.classList.toggle("open"));
+
+(async()=>{
+  await renderConversationList();
+  if(conversationId)await loadConversation(conversationId);
+})();
