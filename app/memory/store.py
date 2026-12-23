@@ -1,21 +1,17 @@
-"""SQLite storage for conversation history and explicit long-term memories."""
+"""SQLite storage for chat history and house-wide long-term memories."""
 import sqlite3
 from pathlib import Path
 from typing import TypedDict
-
 from app.core.config import settings
-
 
 class Message(TypedDict):
     role: str
     content: str
 
-
 class Memory(TypedDict):
     id: int
     fact: str
     created_at: str
-
 
 def _connect() -> sqlite3.Connection:
     database = Path(settings.database_path)
@@ -24,12 +20,10 @@ def _connect() -> sqlite3.Connection:
     connection.row_factory = sqlite3.Row
     return connection
 
-
 def initialize_memory() -> None:
-    """Create conversation and long-term memory tables."""
+    """Create tables and migrate facts from the first memory version."""
     with _connect() as connection:
-        connection.execute(
-            """
+        connection.execute("""
             CREATE TABLE IF NOT EXISTS messages (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 conversation_id TEXT NOT NULL,
@@ -37,103 +31,92 @@ def initialize_memory() -> None:
                 content TEXT NOT NULL,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
-            """
-        )
-        connection.execute(
-            """
+        """)
+        connection.execute("""
             CREATE INDEX IF NOT EXISTS idx_messages_conversation
             ON messages(conversation_id, id)
-            """
-        )
-        connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS memories (
+        """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS home_memories (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                conversation_id TEXT NOT NULL,
-                fact TEXT NOT NULL,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                UNIQUE(conversation_id, fact)
+                fact TEXT NOT NULL UNIQUE,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
-            """
-        )
-        connection.execute(
-            """
-            CREATE INDEX IF NOT EXISTS idx_memories_conversation
-            ON memories(conversation_id, id)
-            """
-        )
-
+        """)
+        old_table = connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='memories'"
+        ).fetchone()
+        if old_table:
+            connection.execute("""
+                INSERT OR IGNORE INTO home_memories (fact, created_at)
+                SELECT fact, created_at FROM memories
+            """)
 
 def get_history(conversation_id: str, limit: int = 12) -> list[Message]:
-    """Return the most recent messages in chronological order."""
     with _connect() as connection:
-        rows = connection.execute(
-            """
+        rows = connection.execute("""
             SELECT role, content FROM (
-                SELECT id, role, content
-                FROM messages
-                WHERE conversation_id = ?
-                ORDER BY id DESC
-                LIMIT ?
-            )
-            ORDER BY id ASC
-            """,
-            (conversation_id, limit),
-        ).fetchall()
+                SELECT id, role, content FROM messages
+                WHERE conversation_id = ? ORDER BY id DESC LIMIT ?
+            ) ORDER BY id ASC
+        """, (conversation_id, limit)).fetchall()
     return [{"role": row["role"], "content": row["content"]} for row in rows]
 
+def get_full_history(conversation_id: str) -> list[Message]:
+    with _connect() as connection:
+        rows = connection.execute("""
+            SELECT role, content FROM messages
+            WHERE conversation_id = ? ORDER BY id ASC
+        """, (conversation_id,)).fetchall()
+    return [{"role": row["role"], "content": row["content"]} for row in rows]
+
+def list_conversations() -> list[dict]:
+    with _connect() as connection:
+        rows = connection.execute("""
+            SELECT m.conversation_id,
+                   MAX(m.created_at) AS updated_at,
+                   (SELECT content FROM messages first_user
+                    WHERE first_user.conversation_id = m.conversation_id
+                      AND first_user.role = 'user'
+                    ORDER BY first_user.id ASC LIMIT 1) AS title
+            FROM messages m
+            GROUP BY m.conversation_id
+            ORDER BY MAX(m.id) DESC
+        """).fetchall()
+    return [{
+        "conversation_id": row["conversation_id"],
+        "title": (row["title"] or "Nova conversa")[:70],
+        "updated_at": row["updated_at"],
+    } for row in rows]
 
 def save_turn(conversation_id: str, user_message: str, assistant_message: str) -> None:
-    """Save a completed user/assistant exchange together."""
     with _connect() as connection:
-        connection.executemany(
-            """
+        connection.executemany("""
             INSERT INTO messages (conversation_id, role, content)
             VALUES (?, ?, ?)
-            """,
-            [
-                (conversation_id, "user", user_message),
-                (conversation_id, "assistant", assistant_message),
-            ],
-        )
+        """, [
+            (conversation_id, "user", user_message),
+            (conversation_id, "assistant", assistant_message),
+        ])
 
-
-def save_memory(conversation_id: str, fact: str) -> bool:
-    """Save a user-requested fact. Return False when it already exists."""
+def save_memory(fact: str) -> bool:
     with _connect() as connection:
         cursor = connection.execute(
-            """
-            INSERT OR IGNORE INTO memories (conversation_id, fact)
-            VALUES (?, ?)
-            """,
-            (conversation_id, fact),
+            "INSERT OR IGNORE INTO home_memories (fact) VALUES (?)", (fact,)
         )
         return cursor.rowcount > 0
 
-
-def get_memories(conversation_id: str) -> list[Memory]:
-    """Return saved facts for one conversation/browser identity."""
+def get_memories() -> list[Memory]:
     with _connect() as connection:
         rows = connection.execute(
-            """
-            SELECT id, fact, created_at
-            FROM memories
-            WHERE conversation_id = ?
-            ORDER BY id ASC
-            """,
-            (conversation_id,),
+            "SELECT id, fact, created_at FROM home_memories ORDER BY id ASC"
         ).fetchall()
-    return [
-        {"id": row["id"], "fact": row["fact"], "created_at": row["created_at"]}
-        for row in rows
-    ]
+    return [{"id": row["id"], "fact": row["fact"], "created_at": row["created_at"]}
+            for row in rows]
 
-
-def delete_memory(conversation_id: str, fact: str) -> bool:
-    """Delete one exact fact from the selected conversation."""
+def delete_memory(fact: str) -> bool:
     with _connect() as connection:
         cursor = connection.execute(
-            "DELETE FROM memories WHERE conversation_id = ? AND fact = ?",
-            (conversation_id, fact),
+            "DELETE FROM home_memories WHERE fact = ?", (fact,)
         )
         return cursor.rowcount > 0
