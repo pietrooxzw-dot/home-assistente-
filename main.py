@@ -1,5 +1,6 @@
 """Home Intelligence API entry point and web dashboard."""
 from contextlib import asynccontextmanager
+import logging
 import secrets
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -22,6 +23,9 @@ async def lifespan(_: FastAPI):
     initialize_memory()
     yield
 
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("home_intelligence")
 
 app = FastAPI(title=settings.app_name, version=settings.app_version,
               description="Assistente pessoal doméstica em desenvolvimento.",
@@ -135,5 +139,6 @@ def chat(payload: ChatRequest):
         if str(error) == "AI_NOT_CONFIGURED":
             raise HTTPException(status_code=503, detail="A IA ainda não foi configurada. Configure GROQ_API_KEY nas variáveis de ambiente do serviço.")
         raise HTTPException(status_code=500, detail="Não foi possível processar a mensagem.")
-    except Exception:
-        raise HTTPException(status_code=502, detail="O provedor de IA não respondeu. Tente novamente mais tarde.")
+    except Exception as error:
+        logger.exception("Falha ao chamar o provedor de IA: %s", type(error).__name__)
+        raise HTTPException(status_code=502, detail="O provedor de IA não respondeu. Consulte os logs do serviço para identificar a causa.")
