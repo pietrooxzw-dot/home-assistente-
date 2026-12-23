@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Local data and logs
+data/*
+!data/.gitkeep
+logs/*
+!logs/.gitkeep
+
+# Editors
+.vscode/
+.idea/
