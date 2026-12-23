@@ -45,3 +45,6 @@ class AIEngine:
         )
         answer = response.choices[0].message.content
         return (answer or "").strip()
+
+
+ai_engine = AIEngine()
