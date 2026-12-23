@@ -15,6 +15,10 @@
         <div><strong>Home Intelligence</strong><small>Seu assistente doméstico</small></div>
       </div>
       <button class="new-chat" id="new-chat" type="button"><span>＋</span> Nova conversa</button>
+      <div class="side-label">SUAS CONVERSAS</div>
+      <nav class="conversation-list" id="conversation-list" aria-label="Conversas salvas">
+        <div class="conversation-empty">Carregando conversas…</div>
+      </nav>
       <div class="side-label">ESPAÇO DE TRABALHO</div>
       <div class="side-item active"><span>◉</span> Assistente</div>
       <div class="side-item muted"><span>⌁</span> Dispositivos <em>Em breve</em></div>
@@ -24,14 +28,12 @@
         <div><strong>Modo de desenvolvimento</strong><small>Dispositivos desconectados</small></div>
       </div>
     </aside>
-
     <main class="main-panel">
       <header class="topbar">
         <button class="mobile-menu" id="mobile-menu" aria-label="Abrir menu">☰</button>
-        <div><span class="eyebrow">HOME / ASSISTENTE</span><h1>Assistente</h1></div>
-        <div class="top-status"><span class="status-dot"></span> API local</div>
+        <div><span class="eyebrow">HOME / ASSISTENTE</span><h1 id="chat-heading">Assistente</h1></div>
+        <div class="top-status"><span class="status-dot"></span> API conectada</div>
       </header>
-
       <section class="chat-area" aria-label="Conversa com a Home Intelligence">
         <div class="welcome" id="welcome">
           <div class="welcome-icon">H<span>i</span></div>
@@ -46,12 +48,11 @@
         </div>
         <div class="messages" id="messages" aria-live="polite"></div>
       </section>
-
       <footer class="composer-wrap">
         <form class="composer" id="chat-form">
           <textarea id="message-input" rows="1" maxlength="2000" placeholder="Converse com a Home Intelligence..." aria-label="Sua mensagem"></textarea>
           <div class="composer-bottom">
-            <span class="privacy-note"><span>●</span> Conversa salva no ambiente da aplicação</span>
+            <span class="privacy-note"><span>●</span> Histórico salvo nesta instalação</span>
             <button class="send-button" id="send-button" type="submit" aria-label="Enviar mensagem">↑</button>
           </div>
         </form>
