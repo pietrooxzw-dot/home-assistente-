@@ -4,19 +4,19 @@ Assistente doméstica em desenvolvimento, com foco em conversar em português e,
 
 ## Estado atual
 
-**Etapa 2 — memória de conversas**
+**Etapa 3 — painel web inicial**
 
 - API criada com FastAPI.
-- Endpoint de saúde em `/health`.
-- Endpoint de conversa em `POST /api/chat`.
-- Sessões identificadas por `conversation_id`.
+- Painel web responsivo servido pela própria API.
+- Chat em português com envio por botão ou Enter.
+- Identificador de conversa mantido no navegador para continuar a sessão.
 - Histórico persistido localmente em SQLite.
 - A IA recebe até as 12 mensagens mais recentes da sessão como contexto.
-- Testes iniciais para isolamento e ordem do histórico.
+- Interface preparada visualmente para futuras funções; microfone e controle de dispositivos ainda não estão ativos.
 - Chaves de API lidas de variáveis de ambiente; nenhum segredo fica no código.
-- Nesta etapa, a aplicação **não controla dispositivos reais**.
+- A aplicação ainda **não controla dispositivos reais**.
 
-## Estrutura inicial
+## Estrutura
 
 ```text
 home-assistente-/
@@ -25,6 +25,10 @@ home-assistente-/
 │   │   └── engine.py
 │   ├── core/
 │   │   └── config.py
+│   ├── dashboard/
+│   │   ├── app.js
+│   │   ├── index.html
+│   │   └── styles.css
 │   └── memory/
 │       └── store.py
 ├── data/
@@ -44,7 +48,7 @@ home-assistente-/
 
 ## Executar localmente
 
-1. Crie um ambiente virtual.
+1. Crie e ative um ambiente virtual.
 2. Instale as dependências:
 
    ```bash
@@ -52,41 +56,33 @@ home-assistente-/
    ```
 
 3. Copie `.env.example` para `.env` e configure `OPENAI_API_KEY` localmente.
-4. Inicie a API:
+4. Inicie a aplicação:
 
    ```bash
    uvicorn main:app --reload
    ```
 
-5. Abra `http://127.0.0.1:8000/docs` para testar a API.
-6. Execute os testes com `pytest`.
+5. Abra `http://127.0.0.1:8000` para acessar o painel.
+6. Abra `http://127.0.0.1:8000/docs` para consultar a API.
+7. Execute os testes com `pytest`.
 
 O banco SQLite será criado em `data/home_intelligence.db`. Esse arquivo é ignorado pelo Git e permanece no ambiente em que a aplicação roda.
 
 Não envie sua chave de API em conversas, prints ou commits. O arquivo `.env` está no `.gitignore`.
 
-## Como funciona a memória
+## Memória de conversas
 
-Na primeira chamada de `POST /api/chat`, a API cria um identificador de conversa e o devolve como `conversation_id`. Nas mensagens seguintes, envie esse mesmo identificador para recuperar o contexto da conversa. Se não enviar, uma nova sessão será criada.
+Na primeira chamada de `POST /api/chat`, a API cria um identificador de conversa e o devolve como `conversation_id`. Nas mensagens seguintes, envie esse mesmo identificador para recuperar o contexto. O painel mantém o identificador no armazenamento local do navegador. O botão "Nova conversa" inicia uma sessão separada.
 
-Exemplo de requisição:
-
-```json
-{
-  "message": "Oi, Home Intelligence",
-  "conversation_id": null
-}
-```
-
-A resposta inclui o identificador que deve ser reutilizado nas próximas mensagens.
+A memória SQLite fica no ambiente que executa a aplicação, não no navegador e não no GitHub.
 
 ## Próximas etapas
 
-1. Executar e validar a API em um ambiente real.
-2. Criar uma interface web simples para conversar.
-3. Entrada e saída de voz em português.
-4. Integração gradual com Home Assistant e dispositivos compatíveis, sempre com permissões, confirmação para ações sensíveis e registro de comandos.
+1. Executar e validar o projeto em um ambiente real.
+2. Melhorar histórico e gerenciamento de conversas.
+3. Adicionar voz em português com ativação explícita do microfone.
+4. Integrar gradualmente Home Assistant e dispositivos compatíveis, com permissões, confirmações para ações sensíveis e registro de comandos.
 
-## Segurança
+## Segurança e privacidade
 
-A memória é local ao ambiente em que a aplicação está instalada. Não coloque o arquivo SQLite no GitHub nem compartilhe conversas sem necessidade. A Home Intelligence não deve ouvir continuamente nem enviar áudio para a nuvem sem ativação explícita. Ações físicas só serão adicionadas depois de uma camada de autorização, validação, confirmação quando necessária e verificação do estado do dispositivo. Instalações elétricas devem ser realizadas por um adulto qualificado.
+A Home Intelligence não deve ouvir continuamente nem enviar áudio para a nuvem sem ativação explícita. Ações físicas só serão adicionadas depois de uma camada de autorização, validação, confirmação quando necessária e verificação do estado do dispositivo. Instalações elétricas devem ser realizadas por um adulto qualificado.
