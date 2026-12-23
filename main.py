@@ -140,5 +140,5 @@ def chat(payload: ChatRequest):
             raise HTTPException(status_code=503, detail="A IA ainda não foi configurada. Configure GROQ_API_KEY nas variáveis de ambiente do serviço.")
         raise HTTPException(status_code=500, detail="Não foi possível processar a mensagem.")
     except Exception as error:
-        logger.exception("Falha ao chamar o provedor de IA: %s", type(error).__name__)
+        logger.error("FALHA_GROQ tipo=%s causa=%s contexto=%s", type(error).__name__, repr(error.__cause__), repr(error.__context__), exc_info=True)
         raise HTTPException(status_code=502, detail="O provedor de IA não respondeu. Consulte os logs do serviço para identificar a causa.")
