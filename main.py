@@ -10,7 +10,10 @@ from pydantic import BaseModel, Field
 
 from app.ai.engine import ai_engine
 from app.core.config import settings
-from app.memory.store import (\n    delete_memory, get_history, get_memories, initialize_memory,\n    save_memory, save_turn,\n)
+from app.memory.store import (
+    delete_memory, get_history, get_memories, initialize_memory,
+    save_memory, save_turn,
+)
 
 
 @asynccontextmanager
