@@ -11,8 +11,8 @@ from pydantic import BaseModel, Field
 from app.ai.engine import ai_engine
 from app.core.config import settings
 from app.memory.store import (
-    delete_memory, get_history, get_memories, initialize_memory,
-    save_memory, save_turn,
+    delete_memory, get_full_history, get_history, get_memories,
+    initialize_memory, list_conversations, save_memory, save_turn,
 )
 
 
@@ -22,13 +22,9 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(
-    title=settings.app_name,
-    version=settings.app_version,
-    description="API e painel web inicial da Home Intelligence. Ainda não controla dispositivos.",
-    lifespan=lifespan,
-)
-
+app = FastAPI(title=settings.app_name, version=settings.app_version,
+              description="Assistente pessoal doméstica em desenvolvimento.",
+              lifespan=lifespan)
 DASHBOARD_DIR = Path(__file__).parent / "app" / "dashboard"
 app.mount("/ui", StaticFiles(directory=DASHBOARD_DIR), name="dashboard")
 
@@ -54,6 +50,24 @@ def health():
     return {"status": "ok", "ai_configured": ai_engine.client is not None}
 
 
+@app.get("/api/conversations")
+def conversations():
+    return {"conversations": list_conversations()}
+
+
+@app.get("/api/conversations/{conversation_id}")
+def conversation(conversation_id: UUID):
+    history = get_full_history(str(conversation_id))
+    if not history:
+        raise HTTPException(status_code=404, detail="Conversa não encontrada.")
+    return {"conversation_id": conversation_id, "messages": history}
+
+
+@app.get("/api/memory")
+def memory():
+    return {"memories": get_memories()}
+
+
 @app.post("/api/chat", response_model=ChatResponse)
 def chat(payload: ChatRequest):
     conversation_id = payload.conversation_id or uuid4()
@@ -64,44 +78,45 @@ def chat(payload: ChatRequest):
     try:
         session_id = str(conversation_id)
         lower_message = message.casefold()
-
-        # Save or remove facts only when the user explicitly requests it.
         remember_prefixes = ("lembre que ", "guarde que ", "memorize que ")
         forget_prefixes = ("esqueça que ", "apague da memória que ", "remova da memória que ")
 
-        remember_prefix = next((p for p in remember_prefixes if lower_message.startswith(p)), None)
+        remember_prefix = next((p for p in remember_prefixes
+                                if lower_message.startswith(p)), None)
         if remember_prefix:
             fact = message[len(remember_prefix):].strip()
             if len(fact) < 3:
                 raise HTTPException(status_code=422, detail="Diga qual informação devo guardar.")
             if len(fact) > 500:
                 raise HTTPException(status_code=422, detail="A informação deve ter até 500 caracteres.")
-            created = save_memory(session_id, fact)
-            answer = "Guardei essa informação na memória." if created else "Essa informação já estava guardada."
+            created = save_memory(fact)
+            answer = ("Guardei essa informação na memória central da casa."
+                      if created else "Essa informação já estava na memória central.")
             save_turn(session_id, message, answer)
             return ChatResponse(reply=answer, conversation_id=conversation_id)
 
-        forget_prefix = next((p for p in forget_prefixes if lower_message.startswith(p)), None)
+        forget_prefix = next((p for p in forget_prefixes
+                              if lower_message.startswith(p)), None)
         if forget_prefix:
             fact = message[len(forget_prefix):].strip()
-            deleted = delete_memory(session_id, fact)
-            answer = "Apaguei essa informação da memória." if deleted else "Não encontrei essa informação exata na memória."
+            deleted = delete_memory(fact)
+            answer = ("Apaguei essa informação da memória central."
+                      if deleted else "Não encontrei essa informação exata na memória central.")
             save_turn(session_id, message, answer)
             return ChatResponse(reply=answer, conversation_id=conversation_id)
 
-        if lower_message in ("o que você lembra?", "o que voce lembra?", "listar minha memória", "listar minha memoria"):
-            saved = get_memories(session_id)
-            answer = (
-                "Ainda não há informações salvas na memória."
-                if not saved
-                else "Estas são as informações que você pediu para guardar:\n"
-                     + "\n".join(f"- {item['fact']}" for item in saved)
-            )
+        if lower_message in ("o que você lembra?", "o que voce lembra?",
+                             "listar minha memória", "listar minha memoria"):
+            saved = get_memories()
+            answer = ("Ainda não há informações salvas na memória central."
+                      if not saved else
+                      "Estas são as informações que você pediu para guardar:\n"
+                      + "\n".join(f"- {item['fact']}" for item in saved))
             save_turn(session_id, message, answer)
             return ChatResponse(reply=answer, conversation_id=conversation_id)
 
         history = get_history(session_id)
-        memories = get_memories(session_id)
+        memories = get_memories()
         answer = ai_engine.reply(message, history, memories)
         save_turn(session_id, message, answer)
         return ChatResponse(reply=answer, conversation_id=conversation_id)
@@ -109,10 +124,7 @@ def chat(payload: ChatRequest):
         raise
     except RuntimeError as error:
         if str(error) == "AI_NOT_CONFIGURED":
-            raise HTTPException(
-                status_code=503,
-                detail="A IA ainda não foi configurada. Configure GROQ_API_KEY nas variáveis de ambiente do serviço.",
-            )
+            raise HTTPException(status_code=503, detail="A IA ainda não foi configurada. Configure GROQ_API_KEY nas variáveis de ambiente do serviço.")
         raise HTTPException(status_code=500, detail="Não foi possível processar a mensagem.")
     except Exception:
         raise HTTPException(status_code=502, detail="O provedor de IA não respondeu. Tente novamente mais tarde.")
