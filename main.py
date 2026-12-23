@@ -94,8 +94,8 @@ def chat(payload: ChatRequest):
             answer = (
                 "Ainda não há informações salvas na memória."
                 if not saved
-                else "Estas são as informações que você pediu para guardar:\\n"
-                     + "\\n".join(f"- {item['fact']}" for item in saved)
+                else "Estas são as informações que você pediu para guardar:\n"
+                     + "\n".join(f"- {item['fact']}" for item in saved)
             )
             save_turn(session_id, message, answer)
             return ChatResponse(reply=answer, conversation_id=conversation_id)
