@@ -1,4 +1,4 @@
-"""AI conversation engine. This module does not control home devices."""
+"""AI conversation engine using Groq's OpenAI-compatible chat API."""
 from openai import OpenAI
 
 from app.core.config import settings
@@ -19,24 +19,29 @@ Não solicite senhas, tokens ou chaves de API ao usuário.
 
 class AIEngine:
     def __init__(self) -> None:
-        self.client = OpenAI(api_key=settings.openai_api_key) if settings.openai_api_key else None
+        self.client = (
+            OpenAI(
+                api_key=settings.groq_api_key,
+                base_url="https://api.groq.com/openai/v1",
+            )
+            if settings.groq_api_key
+            else None
+        )
 
     def reply(self, message: str, history: list[Message] | None = None) -> str:
         if not self.client:
             raise RuntimeError("AI_NOT_CONFIGURED")
 
-        conversation_input = [
+        messages = [{"role": "system", "content": SYSTEM_INSTRUCTIONS}]
+        messages.extend(
             {"role": item["role"], "content": item["content"]}
             for item in (history or [])
-        ]
-        conversation_input.append({"role": "user", "content": message})
-
-        response = self.client.responses.create(
-            model=settings.openai_model,
-            instructions=SYSTEM_INSTRUCTIONS,
-            input=conversation_input,
         )
-        return response.output_text.strip()
+        messages.append({"role": "user", "content": message})
 
-
-ai_engine = AIEngine()
+        response = self.client.chat.completions.create(
+            model=settings.groq_model,
+            messages=messages,
+        )
+        answer = response.choices[0].message.content
+        return (answer or "").strip()
