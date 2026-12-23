@@ -2,7 +2,7 @@
 from openai import OpenAI
 
 from app.core.config import settings
-from app.memory.store import Message
+from app.memory.store import Memory, Message
 
 SYSTEM_INSTRUCTIONS = """
 Você é a Home Intelligence, uma assistente doméstica virtual.
@@ -28,11 +28,21 @@ class AIEngine:
             else None
         )
 
-    def reply(self, message: str, history: list[Message] | None = None) -> str:
+    def reply(\n        self,\n        message: str,\n        history: list[Message] | None = None,\n        memories: list[Memory] | None = None,\n    ) -> str:
         if not self.client:
             raise RuntimeError("AI_NOT_CONFIGURED")
 
-        messages = [{"role": "system", "content": SYSTEM_INSTRUCTIONS}]
+        memory_context = ""
+        if memories:
+            facts = "\\n".join(f"- {item['fact']}" for item in memories)
+            memory_context = (
+                "\\n\\nInformações que o usuário pediu para guardar sobre esta casa/"
+                "conversa:\\n" + facts
+                + "\\nUse essas informações quando forem relevantes. "
+                "Se houver conflito, pergunte ao usuário em vez de presumir."
+            )
+
+        messages = [{"role": "system", "content": SYSTEM_INSTRUCTIONS + memory_context}]
         messages.extend(
             {"role": item["role"], "content": item["content"]}
             for item in (history or [])
