@@ -59,9 +59,48 @@ def chat(payload: ChatRequest):
         raise HTTPException(status_code=422, detail="A mensagem não pode estar vazia.")
 
     try:
-        history = get_history(str(conversation_id))
-        answer = ai_engine.reply(message, history)
-        save_turn(str(conversation_id), message, answer)
+        session_id = str(conversation_id)
+        lower_message = message.casefold()
+
+        # Save or remove facts only when the user explicitly requests it.
+        remember_prefixes = ("lembre que ", "guarde que ", "memorize que ")
+        forget_prefixes = ("esqueça que ", "apague da memória que ", "remova da memória que ")
+
+        remember_prefix = next((p for p in remember_prefixes if lower_message.startswith(p)), None)
+        if remember_prefix:
+            fact = message[len(remember_prefix):].strip()
+            if len(fact) < 3:
+                raise HTTPException(status_code=422, detail="Diga qual informação devo guardar.")
+            if len(fact) > 500:
+                raise HTTPException(status_code=422, detail="A informação deve ter até 500 caracteres.")
+            created = save_memory(session_id, fact)
+            answer = "Guardei essa informação na memória." if created else "Essa informação já estava guardada."
+            save_turn(session_id, message, answer)
+            return ChatResponse(reply=answer, conversation_id=conversation_id)
+
+        forget_prefix = next((p for p in forget_prefixes if lower_message.startswith(p)), None)
+        if forget_prefix:
+            fact = message[len(forget_prefix):].strip()
+            deleted = delete_memory(session_id, fact)
+            answer = "Apaguei essa informação da memória." if deleted else "Não encontrei essa informação exata na memória."
+            save_turn(session_id, message, answer)
+            return ChatResponse(reply=answer, conversation_id=conversation_id)
+
+        if lower_message in ("o que você lembra?", "o que voce lembra?", "listar minha memória", "listar minha memoria"):
+            saved = get_memories(session_id)
+            answer = (
+                "Ainda não há informações salvas na memória."
+                if not saved
+                else "Estas são as informações que você pediu para guardar:\\n"
+                     + "\\n".join(f"- {item['fact']}" for item in saved)
+            )
+            save_turn(session_id, message, answer)
+            return ChatResponse(reply=answer, conversation_id=conversation_id)
+
+        history = get_history(session_id)
+        memories = get_memories(session_id)
+        answer = ai_engine.reply(message, history, memories)
+        save_turn(session_id, message, answer)
         return ChatResponse(reply=answer, conversation_id=conversation_id)
     except RuntimeError as error:
         if str(error) == "AI_NOT_CONFIGURED":
