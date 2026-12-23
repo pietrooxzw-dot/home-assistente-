@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101522">
+  <title>Home Intelligence</title>
+  <link rel="stylesheet" href="/ui/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">H<span>i</span></div>
+        <div><strong>Home Intelligence</strong><small>Seu assistente doméstico</small></div>
+      </div>
+      <button class="new-chat" id="new-chat" type="button"><span>＋</span> Nova conversa</button>
+      <div class="side-label">ESPAÇO DE TRABALHO</div>
+      <div class="side-item active"><span>◉</span> Assistente</div>
+      <div class="side-item muted"><span>⌁</span> Dispositivos <em>Em breve</em></div>
+      <div class="side-item muted"><span>◷</span> Rotinas <em>Em breve</em></div>
+      <div class="sidebar-bottom">
+        <div class="status-dot"></div>
+        <div><strong>Modo de desenvolvimento</strong><small>Dispositivos desconectados</small></div>
+      </div>
+    </aside>
+
+    <main class="main-panel">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobile-menu" aria-label="Abrir menu">☰</button>
+        <div><span class="eyebrow">HOME / ASSISTENTE</span><h1>Assistente</h1></div>
+        <div class="top-status"><span class="status-dot"></span> API local</div>
+      </header>
+
+      <section class="chat-area" aria-label="Conversa com a Home Intelligence">
+        <div class="welcome" id="welcome">
+          <div class="welcome-icon">H<span>i</span></div>
+          <div class="eyebrow">SUA CASA, MAIS INTELIGENTE</div>
+          <h2>Olá! Como posso<br><span>ajudar hoje?</span></h2>
+          <p>Converse comigo, organize ideias e planeje o que você precisa para sua casa.</p>
+          <div class="suggestions">
+            <button class="suggestion" data-prompt="Me ajude a organizar as tarefas de casa.">Organizar tarefas <span>↗</span></button>
+            <button class="suggestion" data-prompt="Me dê ideias para deixar a casa mais prática.">Ideias para a casa <span>↗</span></button>
+            <button class="suggestion" data-prompt="Crie uma rotina simples para a semana.">Planejar minha semana <span>↗</span></button>
+          </div>
+        </div>
+        <div class="messages" id="messages" aria-live="polite"></div>
+      </section>
+
+      <footer class="composer-wrap">
+        <form class="composer" id="chat-form">
+          <textarea id="message-input" rows="1" maxlength="2000" placeholder="Converse com a Home Intelligence..." aria-label="Sua mensagem"></textarea>
+          <div class="composer-bottom">
+            <span class="privacy-note"><span>●</span> Conversa salva no ambiente da aplicação</span>
+            <button class="send-button" id="send-button" type="submit" aria-label="Enviar mensagem">↑</button>
+          </div>
+        </form>
+        <p class="disclaimer">A Home Intelligence está em desenvolvimento e ainda não controla dispositivos reais.</p>
+      </footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="/ui/app.js" defer></script>
+</body>
+</html>
