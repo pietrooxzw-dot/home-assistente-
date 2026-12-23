@@ -105,6 +105,8 @@ def chat(payload: ChatRequest):
         answer = ai_engine.reply(message, history, memories)
         save_turn(session_id, message, answer)
         return ChatResponse(reply=answer, conversation_id=conversation_id)
+    except HTTPException:
+        raise
     except RuntimeError as error:
         if str(error) == "AI_NOT_CONFIGURED":
             raise HTTPException(
