@@ -1,44 +1,43 @@
 # Home Intelligence
 
-Assistente doméstica em desenvolvimento, com foco em conversar em português e, futuramente, integrar dispositivos compatíveis da casa com segurança.
+Assistente doméstica pessoal em desenvolvimento, com foco em conversar em português e, futuramente, integrar dispositivos compatíveis com segurança.
 
 ## Estado atual
 
-**Etapa 4 — integração inicial com Groq**
-
-- API criada com FastAPI.
-- Painel web responsivo servido pela própria API.
+- API FastAPI com painel web responsivo.
 - Chat em português com envio por botão ou Enter.
-- Identificador de conversa mantido no navegador para continuar a sessão.
-- Histórico persistido localmente em SQLite.
-- A IA recebe até as 12 mensagens mais recentes da sessão como contexto.
-- Integração preparada para Groq usando a API compatível com OpenAI.
-- Modelo padrão: `openai/gpt-oss-20b`.
-- Microfone e controle de dispositivos ainda não estão ativos.
-- Chaves de API lidas de variáveis de ambiente; nenhum segredo fica no código.
+- Histórico de conversas separado, com lista no painel e opção de reabrir conversas antigas.
+- A memória central da casa é compartilhada entre todas as conversas.
+- O usuário pode guardar fatos com `Lembre que ...`, listar com `O que você lembra?` e apagar com `Esqueça que ...`.
+- A IA recebe as 12 mensagens mais recentes da conversa aberta e as informações da memória central.
+- Integração Groq pela API compatível com OpenAI; modelo padrão `openai/gpt-oss-20b`.
 - A aplicação ainda **não controla dispositivos reais**.
+
+## Variáveis de ambiente
+
+Configure no serviço de hospedagem:
+
+- `GROQ_API_KEY`: chave privada da API Groq.
+- `APP_ACCESS_PASSWORD`: senha privada para acessar conversas e memória. Não compartilhe essa senha nem a envie pelo chat.
+- `DATABASE_PATH`: caminho do banco SQLite. Em um disco persistente do Render montado em `/var/data`, use `/var/data/home_intelligence.db`.
+
+A API de conversas e memória exige a senha configurada em `APP_ACCESS_PASSWORD`. O painel solicita a senha e a mantém apenas na sessão atual do navegador.
+
+## Persistência no Render
+
+O SQLite guarda conversas e memória no servidor. O sistema de arquivos padrão de serviços hospedados pode ser efêmero: os dados podem sumir em reinicializações ou novos deploys. Para manter os dados, adicione um Persistent Disk ao serviço Render, monte-o em `/var/data` e configure `DATABASE_PATH=/var/data/home_intelligence.db`. A disponibilidade de disco persistente depende do plano do serviço. Não considere a memória permanente até configurar e testar esse armazenamento.
 
 ## Executar localmente
 
-1. Instale as dependências: `pip install -r requirements.txt`.
-2. Configure `GROQ_API_KEY` no ambiente ou em um arquivo `.env` local.
+1. Instale: `pip install -r requirements.txt`.
+2. Configure `GROQ_API_KEY` e `APP_ACCESS_PASSWORD` no ambiente ou em `.env`.
 3. Inicie: `uvicorn main:app --reload`.
 4. Abra `http://127.0.0.1:8000`.
-5. Execute os testes com `pytest`.
 
-O banco SQLite será criado em `data/home_intelligence.db`. Esse arquivo é ignorado pelo Git e permanece no ambiente em que a aplicação roda.
+O banco padrão local é `data/home_intelligence.db`. O arquivo de dados e `.env` não devem ser enviados ao Git.
 
-Não envie sua chave de API em conversas, prints ou commits. O arquivo `.env` está no `.gitignore`.
+## Privacidade e segurança
 
-## Segurança e privacidade
+O projeto ainda está em desenvolvimento. Use uma senha forte e exclusiva. Não guarde senhas de outros serviços, chaves de API, códigos de acesso ou dados pessoais sensíveis na memória da casa. A senha de acesso protege os endpoints do painel, mas ainda não substitui uma solução completa de contas individuais, limitação de tentativas e controles avançados.
 
-A Home Intelligence não deve ouvir continuamente nem enviar áudio para a nuvem sem ativação explícita. Ações físicas só serão adicionadas depois de uma camada de autorização, validação, confirmação quando necessária e registro de comandos. Instalações elétricas devem ser realizadas por um adulto qualificado.
-
-## Memória de longo prazo (primeira versão)
-
-- A pessoa pode guardar fatos explicitamente pelo chat: `Lembre que ...`.
-- Pode listar o que foi guardado com `O que você lembra?`.
-- Pode apagar um fato exato com `Esqueça que ...`.
-- Os fatos são separados por identificador de conversa/navegador e só são enviados ao modelo como contexto dessa conversa.
-- Esta versão usa SQLite. Em hospedagem com sistema de arquivos efêmero, os dados podem ser perdidos em reinicializações ou novos deploys; configure armazenamento persistente antes de usar para dados importantes.
-- Não guarde senhas, chaves, códigos de acesso ou informações pessoais sensíveis.
+A Home Intelligence não deve ouvir continuamente nem enviar áudio para a nuvem sem ativação explícita. Ações físicas só serão adicionadas depois de autorização, validação, confirmação quando necessária e registro de comandos. Instalações elétricas devem ser realizadas por um adulto qualificado.
