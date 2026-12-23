@@ -8,6 +8,21 @@ const sidebar=document.getElementById("sidebar");
 const conversationList=document.getElementById("conversation-list");
 const heading=document.getElementById("chat-heading");
 let conversationId=localStorage.getItem("home-intelligence-conversation")||null;
+let accessPassword=sessionStorage.getItem("home-intelligence-access")||"";
+async function apiFetch(url,options={}){
+  if(!accessPassword){
+    accessPassword=window.prompt("Digite a senha privada da Home Intelligence:")||"";
+    if(!accessPassword)throw new Error("Acesso cancelado.");
+    sessionStorage.setItem("home-intelligence-access",accessPassword);
+  }
+  const headers={...(options.headers||{}),"X-Home-Password":accessPassword};
+  const response=await fetch(url,{...options,headers});
+  if(response.status===401){
+    sessionStorage.removeItem("home-intelligence-access");accessPassword="";
+    throw new Error("Senha incorreta. Atualize a página para tentar novamente.");
+  }
+  return response;
+}
 
 function notify(text){toast.textContent=text;toast.classList.add("show");setTimeout(()=>toast.classList.remove("show"),2600)}
 function addMessage(role,text){
@@ -25,7 +40,7 @@ function startNewChat(){
 }
 async function loadConversation(id){
   try{
-    const response=await fetch("/api/conversations/"+encodeURIComponent(id));
+    const response=await apiFetch("/api/conversations/"+encodeURIComponent(id));
     if(!response.ok)throw new Error("Conversa não encontrada.");
     const data=await response.json();
     conversationId=data.conversation_id;
@@ -43,7 +58,7 @@ async function loadConversation(id){
 }
 async function renderConversationList(){
   try{
-    const response=await fetch("/api/conversations");
+    const response=await apiFetch("/api/conversations");
     if(!response.ok)throw new Error("Falha ao carregar conversas");
     const data=await response.json();conversationList.replaceChildren();
     if(!data.conversations.length){
@@ -62,7 +77,7 @@ async function sendMessage(text){
   addMessage("user",message);input.value="";input.style.height="auto";setBusy(true);
   const pending=addMessage("assistant","Pensando…");
   try{
-    const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,conversation_id:conversationId})});
+    const response=await apiFetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,conversation_id:conversationId})});
     const data=await response.json();if(!response.ok)throw new Error(data.detail||"Não foi possível enviar a mensagem.");
     conversationId=data.conversation_id;localStorage.setItem("home-intelligence-conversation",conversationId);
     pending.textContent=data.reply;heading.textContent=message.slice(0,45);
