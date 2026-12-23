@@ -39,11 +39,11 @@ class AIEngine:
 
         memory_context = ""
         if memories:
-            facts = "\\n".join(f"- {item['fact']}" for item in memories)
+            facts = "\n".join(f"- {item['fact']}" for item in memories)
             memory_context = (
-                "\\n\\nInformações que o usuário pediu para guardar sobre esta casa/"
-                "conversa:\\n" + facts
-                + "\\nUse essas informações quando forem relevantes. "
+                "\n\nInformações que o usuário pediu para guardar sobre esta casa/"
+                "conversa:\n" + facts
+                + "\nUse essas informações quando forem relevantes. "
                 "Se houver conflito, pergunte ao usuário em vez de presumir."
             )
 
