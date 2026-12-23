@@ -6,15 +6,14 @@ load_dotenv()
 
 
 class Settings:
-    """Environment-backed settings. Secrets are never stored in source code."""
-
     app_name: str = "Home Intelligence"
-    app_version: str = "0.3.0"
+    app_version: str = "0.4.0"
     groq_api_key: str | None = os.getenv("GROQ_API_KEY") or None
     groq_model: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
     app_host: str = os.getenv("APP_HOST", "127.0.0.1")
     app_port: int = int(os.getenv("APP_PORT", "8000"))
     database_path: str = os.getenv("DATABASE_PATH", "data/home_intelligence.db")
+    app_access_password: str | None = os.getenv("APP_ACCESS_PASSWORD") or None
 
 
 settings = Settings()
