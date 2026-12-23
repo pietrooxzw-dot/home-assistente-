@@ -1,9 +1,10 @@
 """Home Intelligence API entry point and web dashboard."""
 from contextlib import asynccontextmanager
+import secrets
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -29,6 +30,14 @@ DASHBOARD_DIR = Path(__file__).parent / "app" / "dashboard"
 app.mount("/ui", StaticFiles(directory=DASHBOARD_DIR), name="dashboard")
 
 
+def require_access(x_home_password: str | None = Header(default=None)):
+    configured = settings.app_access_password
+    if not configured:
+        raise HTTPException(status_code=503, detail="Configure APP_ACCESS_PASSWORD nas variáveis de ambiente para proteger sua assistente.")
+    if not x_home_password or not secrets.compare_digest(x_home_password, configured):
+        raise HTTPException(status_code=401, detail="Senha de acesso incorreta ou ausente.")
+
+
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
     conversation_id: UUID | None = None
@@ -47,15 +56,15 @@ def root():
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "ai_configured": ai_engine.client is not None}
+    return {"status": "ok", "ai_configured": ai_engine.client is not None, "access_protected": bool(settings.app_access_password)}
 
 
-@app.get("/api/conversations")
+@app.get("/api/conversations", dependencies=[Depends(require_access)])
 def conversations():
     return {"conversations": list_conversations()}
 
 
-@app.get("/api/conversations/{conversation_id}")
+@app.get("/api/conversations/{conversation_id}", dependencies=[Depends(require_access)])
 def conversation(conversation_id: UUID):
     history = get_full_history(str(conversation_id))
     if not history:
@@ -63,12 +72,12 @@ def conversation(conversation_id: UUID):
     return {"conversation_id": conversation_id, "messages": history}
 
 
-@app.get("/api/memory")
+@app.get("/api/memory", dependencies=[Depends(require_access)])
 def memory():
     return {"memories": get_memories()}
 
 
-@app.post("/api/chat", response_model=ChatResponse)
+@app.post("/api/chat", response_model=ChatResponse, dependencies=[Depends(require_access)])
 def chat(payload: ChatRequest):
     conversation_id = payload.conversation_id or uuid4()
     message = payload.message.strip()
