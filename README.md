@@ -33,3 +33,12 @@ Não envie sua chave de API em conversas, prints ou commits. O arquivo `.env` es
 ## Segurança e privacidade
 
 A Home Intelligence não deve ouvir continuamente nem enviar áudio para a nuvem sem ativação explícita. Ações físicas só serão adicionadas depois de uma camada de autorização, validação, confirmação quando necessária e registro de comandos. Instalações elétricas devem ser realizadas por um adulto qualificado.
+
+## Memória de longo prazo (primeira versão)
+
+- A pessoa pode guardar fatos explicitamente pelo chat: `Lembre que ...`.
+- Pode listar o que foi guardado com `O que você lembra?`.
+- Pode apagar um fato exato com `Esqueça que ...`.
+- Os fatos são separados por identificador de conversa/navegador e só são enviados ao modelo como contexto dessa conversa.
+- Esta versão usa SQLite. Em hospedagem com sistema de arquivos efêmero, os dados podem ser perdidos em reinicializações ou novos deploys; configure armazenamento persistente antes de usar para dados importantes.
+- Não guarde senhas, chaves, códigos de acesso ou informações pessoais sensíveis.
