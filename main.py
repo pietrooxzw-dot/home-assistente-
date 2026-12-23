@@ -1,8 +1,11 @@
-"""Home Intelligence API entry point."""
+"""Home Intelligence API entry point and web dashboard."""
 from contextlib import asynccontextmanager
+from pathlib import Path
 from uuid import UUID, uuid4
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.ai.engine import ai_engine
@@ -19,9 +22,12 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
-    description="API inicial da Home Intelligence. Ainda não controla dispositivos.",
+    description="API e painel web inicial da Home Intelligence. Ainda não controla dispositivos.",
     lifespan=lifespan,
 )
+
+DASHBOARD_DIR = Path(__file__).parent / "app" / "dashboard"
+app.mount("/ui", StaticFiles(directory=DASHBOARD_DIR), name="dashboard")
 
 
 class ChatRequest(BaseModel):
@@ -37,12 +43,7 @@ class ChatResponse(BaseModel):
 
 @app.get("/")
 def root():
-    return {
-        "name": settings.app_name,
-        "version": settings.app_version,
-        "status": "online",
-        "stage": "conversation-memory",
-    }
+    return FileResponse(DASHBOARD_DIR / "index.html")
 
 
 @app.get("/health")
