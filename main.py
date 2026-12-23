@@ -67,7 +67,7 @@ def chat(payload: ChatRequest):
         if str(error) == "AI_NOT_CONFIGURED":
             raise HTTPException(
                 status_code=503,
-                detail="A IA ainda não foi configurada. Configure OPENAI_API_KEY no arquivo .env do ambiente de execução.",
+                detail="A IA ainda não foi configurada. Configure GROQ_API_KEY nas variáveis de ambiente do serviço.",
             )
         raise HTTPException(status_code=500, detail="Não foi possível processar a mensagem.")
     except Exception:
