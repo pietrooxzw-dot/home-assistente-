@@ -28,7 +28,12 @@ class AIEngine:
             else None
         )
 
-    def reply(\n        self,\n        message: str,\n        history: list[Message] | None = None,\n        memories: list[Memory] | None = None,\n    ) -> str:
+    def reply(
+        self,
+        message: str,
+        history: list[Message] | None = None,
+        memories: list[Memory] | None = None,
+    ) -> str:
         if not self.client:
             raise RuntimeError("AI_NOT_CONFIGURED")
 
