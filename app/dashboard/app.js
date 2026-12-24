@@ -3,6 +3,7 @@ const input=document.getElementById("message-input");
 const messages=document.getElementById("messages");
 const welcome=document.getElementById("welcome");
 const sendButton=document.getElementById("send-button");
+const diagnosticButton=document.getElementById("diagnostic-button");
 const toast=document.getElementById("toast");
 const sidebar=document.getElementById("sidebar");
 const conversationList=document.getElementById("conversation-list");
@@ -91,6 +92,17 @@ input.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey
 document.querySelectorAll(".suggestion").forEach(button=>button.addEventListener("click",()=>sendMessage(button.dataset.prompt)));
 document.getElementById("new-chat").addEventListener("click",startNewChat);
 document.getElementById("mobile-menu").addEventListener("click",()=>sidebar.classList.toggle("open"));
+diagnosticButton.addEventListener("click",async()=>{
+  diagnosticButton.disabled=true;diagnosticButton.textContent="Testando…";
+  try{
+    const response=await apiFetch("/api/diagnostics/ai");
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.detail||"Não foi possível executar o diagnóstico.");
+    const timing=Number.isFinite(data.latency_ms)?` (${data.latency_ms} ms)`:"";
+    notify((data.ok?"Conexão confirmada: ":"Diagnóstico: ")+data.message+timing);
+  }catch(error){notify(error.message||"Falha ao executar o diagnóstico.")}
+  finally{diagnosticButton.disabled=false;diagnosticButton.textContent="Testar conexão com IA"}
+});
 
 (async()=>{
   await renderConversationList();
