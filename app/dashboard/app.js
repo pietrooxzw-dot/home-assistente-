@@ -107,6 +107,8 @@ diagnosticButton.addEventListener("click",async()=>{
       "Código: "+(data.code||"NÃO INFORMADO"),
       "Detalhe: "+(data.message||"Sem descrição"),
       data.error_type?"Tipo técnico: "+data.error_type:null,
+      data.cause_type?"Causa interna: "+data.cause_type:null,
+      data.cause_message?"Detalhe interno: "+data.cause_message:null,
       data.http_status?"HTTP: "+data.http_status:null,
       data.model?"Modelo: "+data.model:null,
       Number.isFinite(data.latency_ms)?"Tempo: "+data.latency_ms+" ms":null
