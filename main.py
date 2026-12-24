@@ -12,6 +12,10 @@ from pydantic import BaseModel, Field
 
 from app.ai.engine import ai_engine
 from app.core.config import settings
+from app.actions.house import (
+    add_shopping_item, add_task, complete_task, initialize_house_actions,
+    list_shopping_items, list_tasks, mark_shopping_item_bought,
+)
 from app.memory.store import (
     delete_memory, get_full_history, get_history, get_memories,
     initialize_memory, list_conversations, save_memory, save_turn,
@@ -21,6 +25,7 @@ from app.memory.store import (
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     initialize_memory()
+    initialize_house_actions()
     yield
 
 
@@ -86,6 +91,88 @@ def conversation(conversation_id: UUID):
 def memory():
     return {"memories": get_memories()}
 
+@app.get("/api/house/tasks", dependencies=[Depends(require_access)])
+def house_tasks():
+    return {"tasks": list_tasks("pending"), "completed": list_tasks("done")}
+
+
+@app.get("/api/house/shopping", dependencies=[Depends(require_access)])
+def house_shopping():
+    return {"items": list_shopping_items("pending"), "bought": list_shopping_items("bought")}
+
+
+def handle_house_action(message: str) -> str | None:
+    """Handle clear, deterministic household commands before asking the LLM."""
+    import re
+
+    text = " ".join(message.strip().split())
+    lower = text.casefold()
+
+    # Shopping list: add an item.
+    match = re.match(
+        r"^(?:adicione|adiciona|coloque|coloca|inclua|inclui)\\s+(.+?)\\s+(?:na|à|a)\\s+lista(?:\\s+de\\s+compras)?[.!?]*$",
+        lower, re.IGNORECASE,
+    )
+    if match:
+        item = text[match.start(1):match.end(1)].strip(" .!?")
+        if not item:
+            return "Qual item você quer adicionar à lista de compras?"
+        saved, created = add_shopping_item(item)
+        return (f"Adicionei **{saved['name']}** à lista de compras."
+                if created else f"**{saved['name']}** já está na lista de compras.")
+
+    if lower in ("lista de compras", "o que falta comprar", "o que precisamos comprar",
+                 "mostre a lista de compras", "listar compras"):
+        items = list_shopping_items("pending")
+        if not items:
+            return "Sua lista de compras está vazia no momento."
+        return "Itens pendentes da lista de compras:\\n" + "\\n".join(
+            f"- {item['name']}" for item in items
+        )
+
+    match = re.match(
+        r"^(?:marque|marca|assinale)\\s+(.+?)\\s+como\\s+comprad[oa]s?[.!?]*$",
+        text, re.IGNORECASE,
+    ) or re.match(r"^já comprei\\s+(.+?)[.!?]*$", text, re.IGNORECASE)
+    if match:
+        item_name = match.group(1).strip(" .!?")
+        item = mark_shopping_item_bought(item_name)
+        return (f"Marquei **{item['name']}** como comprado."
+                if item else f"Não encontrei um único item pendente correspondente a **{item_name}**. Confira a lista de compras.")
+
+    # Tasks: add, list, and complete.
+    match = re.match(
+        r"^(?:crie|cria|adicione|adiciona)\\s+(?:uma\\s+)?tarefa(?:\\s+para)?\\s+(.+?)[.!?]*$",
+        text, re.IGNORECASE,
+    )
+    if match:
+        title = match.group(1).strip(" .!?")
+        if not title:
+            return "Qual tarefa você quer adicionar?"
+        task = add_task(title)
+        return f"Tarefa adicionada: **{task['title']}**."
+
+    if lower in ("minhas tarefas", "quais são minhas tarefas", "quais sao minhas tarefas",
+                 "listar tarefas", "o que tenho para fazer", "o que tenho pra fazer"):
+        tasks = list_tasks("pending")
+        if not tasks:
+            return "Você não tem tarefas pendentes."
+        return "Suas tarefas pendentes:\\n" + "\\n".join(
+            f"- {task['title']}" for task in tasks
+        )
+
+    match = re.match(
+        r"^(?:conclua|concluir|finalize|finalizar|marque)\\s+(?:a\\s+)?tarefa\\s+(.+?)(?:\\s+como\\s+conclu[ií]da?)?[.!?]*$",
+        text, re.IGNORECASE,
+    )
+    if match:
+        title = match.group(1).strip(" .!?")
+        task = complete_task(title)
+        return (f"Tarefa concluída: **{task['title']}**."
+                if task else f"Não encontrei uma única tarefa pendente correspondente a **{title}**.")
+
+    return None
+
 
 @app.post("/api/chat", response_model=ChatResponse, dependencies=[Depends(require_access)])
 def chat(payload: ChatRequest):
@@ -133,6 +220,11 @@ def chat(payload: ChatRequest):
                       + "\n".join(f"- {item['fact']}" for item in saved))
             save_turn(session_id, message, answer)
             return ChatResponse(reply=answer, conversation_id=conversation_id)
+
+        action_answer = handle_house_action(message)
+        if action_answer is not None:
+            save_turn(session_id, message, action_answer)
+            return ChatResponse(reply=action_answer, conversation_id=conversation_id)
 
         history = get_history(session_id)
         memories = get_memories()
