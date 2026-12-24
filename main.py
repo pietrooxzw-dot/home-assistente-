@@ -63,6 +63,12 @@ def health():
     return {"status": "ok", "ai_configured": ai_engine.client is not None, "access_protected": bool(settings.app_access_password)}
 
 
+@app.get("/api/diagnostics/ai", dependencies=[Depends(require_access)])
+def diagnose_ai():
+    """Run a protected, real inference check against the configured AI provider."""
+    return ai_engine.diagnose()
+
+
 @app.get("/api/conversations", dependencies=[Depends(require_access)])
 def conversations():
     return {"conversations": list_conversations()}
