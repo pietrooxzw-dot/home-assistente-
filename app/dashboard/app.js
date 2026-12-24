@@ -47,7 +47,7 @@ function setBusy(busy){sendButton.disabled=busy;input.disabled=busy;sendButton.t
 function showWelcome(){messages.replaceChildren();welcome.hidden=false;heading.textContent="Assistente"}
 function startNewChat(){
   conversationId=null;localStorage.removeItem("home-intelligence-conversation");
-  showWelcome();renderConversationList();setSidebarOpen(false);input.focus();
+  showWelcome();renderConversationList();setSidebarOpen(false);showSection("assistant");input.focus();
 }
 async function loadConversation(id){
   try{
@@ -60,6 +60,7 @@ async function loadConversation(id){
     for(const item of data.messages)addMessage(item.role,item.content);
     const selected=[...conversationList.querySelectorAll("[data-id]")].find(el=>el.dataset.id===conversationId);
     heading.textContent=selected?.dataset.title||"Conversa";
+    showSection("assistant");
     setSidebarOpen(false);
     renderConversationList();
   }catch(error){
@@ -207,9 +208,7 @@ async function loadHomeDevices(){
   connectionDescription.textContent="Consultando o Home Assistant.";
   connectionIndicator.className="connection-indicator";
   try{
-    const [statusResponse,devicesResponse]=await Promise.all([
-      apiFetch("/api/home/status"),apiFetch("/api/home/devices")
-    ]);
+    const statusResponse=await apiFetch("/api/home/status");
     const status=await statusResponse.json();
     if(!statusResponse.ok)throw new Error(status.detail||"Falha ao consultar a conexão.");
     integrationState.textContent=status.reachable?"Conectado":status.configured?"Sem conexão":"Não configurado";
@@ -221,11 +220,15 @@ async function loadHomeDevices(){
       connectionTitle.textContent="Home Assistant ainda não configurado";
       connectionDescription.textContent="Conecte sua instalação do Home Assistant para descobrir os dispositivos da casa.";
       connectionIndicator.classList.add("disconnected");
+      deviceCount.textContent="0";renderDeviceGroups([]);return;
     }else{
       connectionTitle.textContent="Home Assistant não está acessível";
       connectionDescription.textContent=status.message||"Verifique o endereço, a rede e a autenticação da integração.";
       connectionIndicator.classList.add("disconnected");
+      deviceCount.textContent="—";
+      deviceGroups.replaceChildren();const unavailable=document.createElement("div");unavailable.className="device-empty";unavailable.textContent="A conexão precisa ser restabelecida para carregar os dispositivos.";deviceGroups.append(unavailable);return;
     }
+    const devicesResponse=await apiFetch("/api/home/devices");
     if(!devicesResponse.ok){
       const error=await devicesResponse.json();throw new Error(error.detail||"Não foi possível carregar os dispositivos.");
     }
