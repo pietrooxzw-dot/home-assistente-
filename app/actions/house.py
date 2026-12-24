@@ -110,7 +110,9 @@ def list_shopping_items(status: str = "pending") -> list[dict]:
 
 
 def mark_shopping_item_bought(query: str) -> dict | None:
-    query = query.strip()
+    # Accept natural Portuguese phrasing such as "marque o leite como comprado".
+    import re
+    query = re.sub(r"^(?:o|a|os|as)\\s+", "", query.strip(), flags=re.IGNORECASE)
     with _connect() as db:
         row = db.execute(
             """SELECT * FROM shopping_items
