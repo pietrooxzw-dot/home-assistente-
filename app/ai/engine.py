@@ -1,137 +1,69 @@
-"""AI conversation engine using Groq's OpenAI-compatible chat API."""
+"""Groq conversation engine with bounded, allowlisted Home Assistant tools."""
+import json
 from time import perf_counter
-
 from openai import OpenAI
-
 from app.core.config import settings
-from app.memory.store import Memory, Message
+from app.integrations.home_assistant import HomeAssistantUnavailable,home_assistant
+from app.memory.store import Memory,Message,save_action
 
-
-SYSTEM_INSTRUCTIONS = """
-Você é a Home Intelligence, uma assistente doméstica pessoal.
-O objetivo principal do produto é controlar dispositivos reais da casa por integrações efetivamente conectadas. A lista de compras é a única função secundária que deve ser mencionada espontaneamente. Não transforme o produto em gerenciador de tarefas, limpeza, refeições, planejamento doméstico ou agendamento de rotinas.
-
-CAPACIDADES REAIS NESTA VERSÃO:
-- A lista de compras possui funções próprias no aplicativo.
-- O controle de aparelhos físicos ainda NÃO está conectado ao fluxo de conversa. A integração Home Assistant é apenas uma estrutura de conexão e consulta, ainda não está habilitada para executar comandos pelo chat.
-- Portanto, neste momento, você NÃO consegue ligar/desligar luzes, TVs, ventiladores, ajustar volume/temperatura, agendar rotinas ou confirmar o estado de aparelhos.
-- Não prometa funções futuras como se já existissem. Se perguntarem sobre controle de aparelhos, explique de forma simples que essa conexão ainda está sendo preparada.
-
-Converse em português brasileiro, com naturalidade, clareza e objetividade. Evite respostas longas quando uma resposta curta resolver. Não use listas enormes nem faça várias perguntas de uma vez.
-Use o histórico recente e a memória central somente quando forem relevantes. Não repita perguntas que já foram respondidas. Se faltar uma informação indispensável, faça apenas a pergunta mais útil.
-Não invente aparelhos, marcas, modelos, cômodos, estados de dispositivos, compatibilidade ou resultados de comandos. Diferencie claramente o que está funcionando hoje do que ainda está em desenvolvimento.
-Nunca diga que ligou, desligou, consultou ou alterou um aparelho sem que uma ferramenta de controle tenha sido realmente executada e tenha confirmado o resultado. Uma pergunta do usuário não significa que o aparelho esteja configurado.
-Se o usuário pedir para ligar ou desligar um aparelho enquanto o controle pelo chat não estiver disponível, diga diretamente que ainda não é possível executar esse comando. Não pergunte ao usuário se o aparelho está configurado: essa limitação é do próprio sistema nesta versão.
-Quando o controle estiver disponível no futuro, se o pedido for ambíguo (por exemplo, existem várias TVs), pergunte qual aparelho ou cômodo antes de agir. Não presuma que "desligue tudo" inclui dispositivos que não foram identificados ou que podem exigir desligamento seguro.
-Não solicite nem revele senhas, tokens, chaves de API ou credenciais. Nunca peça ao usuário para enviar esses segredos pelo chat.
-Se o usuário pedir ajuda fora do foco doméstico, responda normalmente, mas não desvie espontaneamente o produto para funções desnecessárias.
+SYSTEM_INSTRUCTIONS="""Você é a Home Intelligence, uma assistente doméstica pessoal. Seu foco principal é controlar dispositivos reais da casa. A lista de compras é a única função secundária do produto.
+Converse em português brasileiro, naturalmente, com clareza e objetividade. Use o histórico e a memória somente quando relevantes. Não invente aparelhos, cômodos, estados, compatibilidade ou resultados. Nunca diga que executou uma ação sem ferramenta e confirmação real. Se houver mais de um aparelho possível, pergunte qual é; não escolha por suposição. Nunca solicite ou revele senhas, tokens ou chaves de API. Não transforme o produto em gerenciador de tarefas, limpeza, refeições, calendário ou produtividade.
 """
 
+HOME_TOOLS=[
+{"type":"function","function":{"name":"listar_dispositivos","description":"Lista dispositivos reais compatíveis conectados ao Home Assistant. Use para descobrir nomes e IDs antes de agir.","parameters":{"type":"object","properties":{},"additionalProperties":False}}},
+{"type":"function","function":{"name":"consultar_dispositivo","description":"Consulta o estado atual de um dispositivo conhecido. Use entity_id exato obtido na lista.","parameters":{"type":"object","properties":{"entity_id":{"type":"string"}},"required":["entity_id"],"additionalProperties":False}}},
+{"type":"function","function":{"name":"controlar_dispositivo","description":"Liga ou desliga um dispositivo compatível. Use apenas depois de identificar o entity_id exato. O resultado inclui verificação posterior do estado.","parameters":{"type":"object","properties":{"entity_id":{"type":"string"},"acao":{"type":"string","enum":["turn_on","turn_off"]}},"required":["entity_id","acao"],"additionalProperties":False}}}
+]
 
 class AIEngine:
-    def __init__(self) -> None:
-        self.client = (
-            OpenAI(
-                api_key=settings.groq_api_key,
-                base_url="https://api.groq.com/openai/v1",
-            )
-            if settings.groq_api_key
-            else None
-        )
-
-    def diagnose(self) -> dict:
-        """Perform a real, short Groq inference request and return safe diagnostics."""
-        if not self.client:
-            return {
-                "ok": False,
-                "code": "AI_NOT_CONFIGURED",
-                "message": "A chave GROQ_API_KEY não está configurada no serviço.",
-            }
-
-        started = perf_counter()
+    def __init__(self):
+        self.client=OpenAI(api_key=settings.groq_api_key,base_url="https://api.groq.com/openai/v1") if settings.groq_api_key else None
+    def diagnose(self):
+        if not self.client: return {"ok":False,"code":"AI_NOT_CONFIGURED","message":"A chave GROQ_API_KEY não está configurada no serviço."}
+        started=perf_counter()
         try:
-            diagnostic_client = self.client.with_options(timeout=12.0, max_retries=0)
-            diagnostic_client.chat.completions.create(
-                model=settings.groq_model,
-                messages=[{"role": "user", "content": "Responda apenas: OK"}],
-                max_completion_tokens=32,
-            )
-            return {
-                "ok": True,
-                "code": "GROQ_OK",
-                "message": "A Groq recebeu a solicitação e o modelo respondeu.",
-                "model": settings.groq_model,
-                "latency_ms": round((perf_counter() - started) * 1000),
-            }
+            self.client.with_options(timeout=12.0,max_retries=0).chat.completions.create(model=settings.groq_model,messages=[{"role":"user","content":"Responda apenas: OK"}],max_completion_tokens=32)
+            return {"ok":True,"code":"GROQ_OK","message":"A Groq recebeu a solicitação e o modelo respondeu.","model":settings.groq_model,"latency_ms":round((perf_counter()-started)*1000)}
         except Exception as error:
-            error_name = type(error).__name__
-            status_code = getattr(error, "status_code", None)
-            if error_name in ("APIConnectionError", "APITimeoutError", "ConnectError", "ReadTimeout"):
-                code, message = "CONNECTION_ERROR", "O servidor não conseguiu estabelecer ou concluir a conexão com a Groq."
-            elif error_name == "AuthenticationError" or status_code == 401:
-                code, message = "INVALID_API_KEY", "A Groq recusou a autenticação. Confira a variável GROQ_API_KEY no Render."
-            elif error_name == "PermissionDeniedError" or status_code == 403:
-                code, message = "PERMISSION_DENIED", "A Groq recusou a permissão para esta solicitação."
-            elif error_name == "NotFoundError" or status_code == 404:
-                code, message = "MODEL_NOT_FOUND", "O modelo configurado não foi encontrado ou não está disponível."
-            elif error_name == "RateLimitError" or status_code == 429:
-                code, message = "RATE_LIMIT", "A Groq limitou a solicitação. Pode ser limite de uso ou capacidade temporária."
-            elif isinstance(status_code, int) and status_code >= 500:
-                code, message = "PROVIDER_ERROR", "A Groq respondeu com um erro interno."
-            else:
-                code, message = "UNKNOWN_ERROR", "O teste falhou com um erro inesperado. O diagnóstico registrou apenas o tipo do erro."
-
-            cause = getattr(error, "__cause__", None)
-            cause_type = type(cause).__name__ if cause else None
-            cause_message = str(cause).replace("\\n", " ")[:180] if cause else None
-            result = {
-                "ok": False,
-                "code": code,
-                "message": message,
-                "error_type": error_name,
-                "cause_type": cause_type,
-                "cause_message": cause_message,
-                "model": settings.groq_model,
-                "latency_ms": round((perf_counter() - started) * 1000),
-            }
-            if isinstance(status_code, int):
-                result["http_status"] = status_code
-            return result
-
-    def reply(
-        self,
-        message: str,
-        history: list[Message] | None = None,
-        memories: list[Memory] | None = None,
-    ) -> str:
-        if not self.client:
-            raise RuntimeError("AI_NOT_CONFIGURED")
-
-        memory_context = ""
+            status=getattr(error,"status_code",None); name=type(error).__name__
+            mapping={401:("INVALID_API_KEY","A Groq recusou a autenticação."),403:("PERMISSION_DENIED","A Groq recusou a permissão."),404:("MODEL_NOT_FOUND","O modelo configurado não foi encontrado."),429:("RATE_LIMIT","A Groq limitou a solicitação.")}
+            code,msg=mapping.get(status,("CONNECTION_ERROR" if name in ("APIConnectionError","APITimeoutError") else "UNKNOWN_ERROR","O teste falhou."))
+            return {"ok":False,"code":code,"message":msg,"error_type":name,"model":settings.groq_model,"latency_ms":round((perf_counter()-started)*1000)}
+    def _run_tool(self,name,arguments):
+        try:
+            args=json.loads(arguments or "{}")
+            if not isinstance(args,dict): return {"ok":False,"error":"Argumentos inválidos."}
+            if name=="listar_dispositivos": return {"ok":True,"devices":home_assistant.list_devices()}
+            if name=="consultar_dispositivo": return {"ok":True,"device":home_assistant.get_device(str(args.get("entity_id","")))}
+            if name=="controlar_dispositivo":
+                eid=str(args.get("entity_id","")); action=args.get("acao")
+                if action not in ("turn_on","turn_off"): return {"ok":False,"error":"Ação não permitida."}
+                result=home_assistant.call_service(eid,action)
+                save_action(eid,action,bool(result.get("verified")),json.dumps(result,ensure_ascii=False))
+                return {"ok":bool(result.get("verified")),**result}
+            return {"ok":False,"error":"Ferramenta desconhecida."}
+        except (ValueError,HomeAssistantUnavailable) as err: return {"ok":False,"error":str(err)}
+        except (TypeError,json.JSONDecodeError): return {"ok":False,"error":"Argumentos inválidos."}
+        except Exception: return {"ok":False,"error":"A ferramenta encontrou um erro inesperado."}
+    def reply(self,message,history=None,memories=None):
+        if not self.client: raise RuntimeError("AI_NOT_CONFIGURED")
+        memory_context=""
         if memories:
-            facts = "\n".join(f"- {item['fact']}" for item in memories[:30])
-            memory_context = (
-                "\n\nMEMÓRIA CENTRAL DA CASA (compartilhada entre conversas):\n"
-                + facts
-                + "\nUse somente quando relevante. Não deduza informações que não estejam aqui."
-            )
+            memory_context="\n\nMEMÓRIA CENTRAL DA CASA:\n"+"\n".join(f"- {m['fact']}" for m in memories[:30])+"\nUse somente quando relevante."
+        messages=[{"role":"system","content":SYSTEM_INSTRUCTIONS+memory_context}]
+        messages.extend({"role":m["role"],"content":m["content"]} for m in (history or [])[-12:] if m.get("role") in ("user","assistant"))
+        messages.append({"role":"user","content":message})
+        tools=HOME_TOOLS if home_assistant.configured else None
+        for _ in range(5):
+            response=self.client.chat.completions.create(model=settings.groq_model,messages=messages,tools=tools,tool_choice="auto" if tools else None,max_completion_tokens=900)
+            assistant=response.choices[0].message
+            calls=assistant.tool_calls or []
+            if not calls: return (assistant.content or "").strip()
+            messages.append(assistant.model_dump(exclude_none=True))
+            for call in calls:
+                result=self._run_tool(call.function.name,call.function.arguments or "{}")
+                messages.append({"role":"tool","tool_call_id":call.id,"content":json.dumps(result,ensure_ascii=False)[:6000]})
+        return "Consegui executar parte da consulta, mas atingi o limite de etapas. Divida o pedido em comandos menores."
 
-        messages = [
-            {"role": "system", "content": SYSTEM_INSTRUCTIONS + memory_context}
-        ]
-        messages.extend(
-            {"role": item["role"], "content": item["content"]}
-            for item in (history or [])[-12:]
-            if item.get("role") in ("user", "assistant")
-        )
-        messages.append({"role": "user", "content": message})
-
-        response = self.client.chat.completions.create(
-            model=settings.groq_model,
-            messages=messages,
-            max_completion_tokens=900,
-        )
-        return (response.choices[0].message.content or "").strip()
-
-
-ai_engine = AIEngine()
+ai_engine=AIEngine()
