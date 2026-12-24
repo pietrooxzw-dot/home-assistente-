@@ -147,6 +147,9 @@ const chatArea=document.getElementById("chat-area");
 const pageEyebrow=document.getElementById("page-eyebrow");
 const navOverview=document.getElementById("nav-overview");
 const navDevices=document.getElementById("nav-devices");
+const navShopping=document.getElementById("nav-shopping");
+const devicePanel=document.getElementById("device-panel");
+const shoppingPanel=document.getElementById("shopping-panel");
 const navAssistant=document.getElementById("nav-assistant");
 const refreshDevices=document.getElementById("refresh-devices");
 const connectionTitle=document.getElementById("connection-title");
@@ -161,17 +164,22 @@ function showSection(section){
   const isChat=section==="assistant";
   homeDashboard.hidden=isChat;
   chatArea.hidden=!isChat;
+  devicePanel.hidden=section==="shopping";
+  shoppingPanel.hidden=section!=="shopping";
   diagnosticButton.hidden=!isChat;
-  pageEyebrow.textContent=isChat?"HOME / ASSISTENTE":"HOME / "+(section==="devices"?"DISPOSITIVOS":"VISÃO GERAL");
-  heading.textContent=isChat?"Assistente":section==="devices"?"Dispositivos":"Sua casa";
+  pageEyebrow.textContent=isChat?"HOME / ASSISTENTE":section==="shopping"?"HOME / LISTA DE COMPRAS":"HOME / "+(section==="devices"?"DISPOSITIVOS":"VISÃO GERAL");
+  heading.textContent=isChat?"Assistente":section==="devices"?"Dispositivos":section==="shopping"?"Lista de compras":"Sua casa";
   navOverview.classList.toggle("active",section==="overview");
   navDevices.classList.toggle("active",section==="devices");
+  navShopping.classList.toggle("active",section==="shopping");
   navAssistant.classList.toggle("active",isChat);
-  if(!isChat)loadHomeDevices();
+  if(section==="shopping")loadShoppingList();
+  else if(!isChat)loadHomeDevices();
   else input.focus();
 }
 navOverview.addEventListener("click",()=>{showSection("overview");setSidebarOpen(false)});
 navDevices.addEventListener("click",()=>{showSection("devices");setSidebarOpen(false)});
+navShopping.addEventListener("click",()=>{showSection("shopping");setSidebarOpen(false)});
 navAssistant.addEventListener("click",()=>{showSection("assistant");setSidebarOpen(false)});
 refreshDevices.addEventListener("click",loadHomeDevices);
 
@@ -244,3 +252,66 @@ async function loadHomeDevices(){
   }finally{refreshDevices.disabled=false;refreshDevices.textContent="↻ Atualizar"}
 }
 showSection("overview");
+
+
+// Real shopping-list interface backed by the application's SQLite database.
+const shoppingForm=document.getElementById("shopping-form");
+const shoppingName=document.getElementById("shopping-name");
+const shoppingAdd=document.getElementById("shopping-add");
+const shoppingPending=document.getElementById("shopping-pending");
+const shoppingBought=document.getElementById("shopping-bought");
+const shoppingPendingCount=document.getElementById("shopping-pending-count");
+const shoppingBoughtCount=document.getElementById("shopping-bought-count");
+const refreshShopping=document.getElementById("refresh-shopping");
+function renderShoppingItems(target,items,isBought){
+  target.replaceChildren();
+  if(!items.length){
+    const empty=document.createElement("div");empty.className="device-empty";
+    empty.textContent=isBought?"Nenhum produto marcado como comprado.":"Sua lista está vazia. Adicione o primeiro produto acima.";
+    target.append(empty);return;
+  }
+  for(const item of items){
+    const row=document.createElement("div");row.className="shopping-item"+(isBought?" is-bought":"");
+    const name=document.createElement("span");name.textContent=item.name;
+    row.append(name);
+    if(!isBought){
+      const button=document.createElement("button");button.type="button";button.textContent="Marcar comprado";
+      button.addEventListener("click",()=>markShoppingBought(item.name,button));row.append(button);
+    }else{
+      const status=document.createElement("span");status.className="shopping-done";status.textContent="Comprado";row.append(status);
+    }
+    target.append(row);
+  }
+}
+async function loadShoppingList(){
+  refreshShopping.disabled=true;refreshShopping.textContent="Atualizando…";
+  try{
+    const response=await apiFetch("/api/house/shopping");
+    const data=await response.json();if(!response.ok)throw new Error(data.detail||"Não foi possível carregar a lista.");
+    const pending=Array.isArray(data.items)?data.items:[];
+    const bought=Array.isArray(data.bought)?data.bought:[];
+    renderShoppingItems(shoppingPending,pending,false);renderShoppingItems(shoppingBought,bought,true);
+    shoppingPendingCount.textContent=pending.length+" itens";
+    shoppingBoughtCount.textContent=bought.length+" itens";
+  }catch(error){notify(error.message||"Falha ao carregar a lista de compras.");}
+  finally{refreshShopping.disabled=false;refreshShopping.textContent="↻ Atualizar"}
+}
+shoppingForm.addEventListener("submit",async event=>{
+  event.preventDefault();const name=shoppingName.value.trim();if(!name)return;
+  shoppingAdd.disabled=true;shoppingAdd.textContent="Salvando…";
+  try{
+    const response=await apiFetch("/api/house/shopping",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name})});
+    const data=await response.json();if(!response.ok)throw new Error(data.detail||"Não foi possível salvar o produto.");
+    shoppingName.value="";notify(data.created?"Produto adicionado à lista.":"Esse produto já estava na lista.");await loadShoppingList();
+  }catch(error){notify(error.message||"Falha ao adicionar produto.");}
+  finally{shoppingAdd.disabled=false;shoppingAdd.textContent="Adicionar";shoppingName.focus()}
+});
+async function markShoppingBought(name,button){
+  button.disabled=true;button.textContent="Salvando…";
+  try{
+    const response=await apiFetch("/api/house/shopping/"+encodeURIComponent(name)+"/bought",{method:"POST"});
+    const data=await response.json();if(!response.ok)throw new Error(data.detail||"Não foi possível atualizar o produto.");
+    notify(data.item.name+" marcado como comprado.");await loadShoppingList();
+  }catch(error){button.disabled=false;button.textContent="Marcar comprado";notify(error.message||"Falha ao atualizar produto.");}
+}
+refreshShopping.addEventListener("click",loadShoppingList);
