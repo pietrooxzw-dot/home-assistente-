@@ -1,1 +1,1 @@
-"""Home Assistant integration package."""\n
+"""Home Assistant integration package."""
