@@ -2,8 +2,10 @@
 from time import perf_counter
 
 from openai import OpenAI
+
 from app.core.config import settings
 from app.memory.store import Memory, Message
+
 
 SYSTEM_INSTRUCTIONS = """
 Você é a Home Intelligence, uma assistente doméstica pessoal.
@@ -16,34 +18,18 @@ Nunca diga que ligou, desligou, consultou ou alterou um aparelho sem resultado c
 Quando o pedido for ambíguo (por exemplo, existem várias TVs), pergunte qual aparelho ou cômodo antes de agir. Não presuma que "desligue tudo" inclui dispositivos que não foram identificados ou que podem exigir desligamento seguro.
 Não solicite nem revele senhas, tokens, chaves de API ou credenciais. Nunca peça ao usuário para enviar esses segredos pelo chat.
 Se o usuário pedir ajuda fora do foco doméstico, responda normalmente, mas não desvie espontaneamente o produto para funções desnecessárias.
-""";
-AI conversation engine using Groq's OpenAI-compatible chat API."""
-from time import perf_counter
-
-from openai import OpenAI
-from app.core.config import settings
-from app.memory.store import Memory, Message
-
-SYSTEM_INSTRUCTIONS = """
-Você é a Home Intelligence, uma assistente doméstica pessoal.
-Converse em português do Brasil, de forma natural, clara e objetiva.
-Use o histórico desta conversa e a memória central da casa para manter continuidade.
-As informações da memória central foram fornecidas pelo usuário e valem em novas conversas.
-Não invente características da casa, cômodos ou dispositivos. Se não souber, diga isso claramente.
-Ajude com dúvidas, organização e ideias para a casa.
-O sistema pode executar ações confirmadas de criação/consulta/conclusão de tarefas e gerenciamento da lista de compras. Só confirme que uma ação foi realizada quando o sistema retornar essa confirmação; não invente alterações.
-Você ainda NÃO controla dispositivos reais, não executa ações físicas e não agenda lembretes com horário.
-Nunca diga que ligou, desligou ou alterou um aparelho.
-Se pedirem uma ação em dispositivo ou um lembrete com horário, explique que essa integração ainda será configurada.
-Não solicite senhas, tokens ou chaves de API ao usuário.
 """
+
 
 class AIEngine:
     def __init__(self) -> None:
         self.client = (
-            OpenAI(api_key=settings.groq_api_key,
-                   base_url="https://api.groq.com/openai/v1")
-            if settings.groq_api_key else None
+            OpenAI(
+                api_key=settings.groq_api_key,
+                base_url="https://api.groq.com/openai/v1",
+            )
+            if settings.groq_api_key
+            else None
         )
 
     def diagnose(self) -> dict:
@@ -91,7 +77,6 @@ class AIEngine:
             cause = getattr(error, "__cause__", None)
             cause_type = type(cause).__name__ if cause else None
             cause_message = str(cause).replace("\\n", " ")[:180] if cause else None
-
             result = {
                 "ok": False,
                 "code": code,
@@ -106,26 +91,40 @@ class AIEngine:
                 result["http_status"] = status_code
             return result
 
-    def reply(self, message: str, history: list[Message] | None = None,
-              memories: list[Memory] | None = None) -> str:
+    def reply(
+        self,
+        message: str,
+        history: list[Message] | None = None,
+        memories: list[Memory] | None = None,
+    ) -> str:
         if not self.client:
             raise RuntimeError("AI_NOT_CONFIGURED")
+
         memory_context = ""
         if memories:
-            facts = "\n".join(f"- {item['fact']}" for item in memories)
+            facts = "\n".join(f"- {item['fact']}" for item in memories[:30])
             memory_context = (
                 "\n\nMEMÓRIA CENTRAL DA CASA (compartilhada entre conversas):\n"
                 + facts
                 + "\nUse somente quando relevante. Não deduza informações que não estejam aqui."
             )
-        messages = [{"role": "system",
-                     "content": SYSTEM_INSTRUCTIONS + memory_context}]
-        messages.extend({"role": item["role"], "content": item["content"]}
-                        for item in (history or []))
+
+        messages = [
+            {"role": "system", "content": SYSTEM_INSTRUCTIONS + memory_context}
+        ]
+        messages.extend(
+            {"role": item["role"], "content": item["content"]}
+            for item in (history or [])[-12:]
+            if item.get("role") in ("user", "assistant")
+        )
         messages.append({"role": "user", "content": message})
+
         response = self.client.chat.completions.create(
-            model=settings.groq_model, messages=messages
+            model=settings.groq_model,
+            messages=messages,
+            max_completion_tokens=900,
         )
         return (response.choices[0].message.content or "").strip()
+
 
 ai_engine = AIEngine()
