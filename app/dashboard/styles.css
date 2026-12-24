@@ -58,3 +58,22 @@
  .device-summary{margin-bottom:27px}
  .topbar .diagnostic-button{margin-left:auto;padding:9px;font-size:9px}
 }
+
+
+/* Shopping list */
+.shopping-form{display:flex;gap:10px;margin:22px 0 30px}
+.shopping-form input{flex:1;min-width:0;border:1px solid #34445d;background:#111927;color:var(--text);border-radius:10px;padding:13px 14px;font:13px 'DM Sans';outline:none}
+.shopping-form input:focus{border-color:var(--blue)}
+.shopping-form button,.shopping-item button{border:1px solid #42658a;background:#1a2b43;color:#d8edff;border-radius:9px;padding:0 16px;font:600 11px 'DM Sans';cursor:pointer}
+.shopping-form button:disabled,.shopping-item button:disabled{opacity:.55;cursor:wait}
+.shopping-list-heading{display:flex;align-items:center;justify-content:space-between;margin:18px 0 11px}
+.shopping-list-heading h3{font:700 16px Manrope;margin:0}
+.shopping-list-heading span{font-size:10px;color:var(--muted)}
+.shopping-items{display:flex;flex-direction:column;gap:8px}
+.shopping-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;background:#121a28;border:1px solid var(--line);border-radius:10px}
+.shopping-item>span:first-child{font-size:13px;overflow-wrap:anywhere}
+.shopping-item button{padding:9px 12px;white-space:nowrap}
+.shopping-item.is-bought{opacity:.7}
+.shopping-done{font-size:10px;color:#75d9b3;white-space:nowrap}
+.bought-heading{margin-top:30px}
+@media(max-width:480px){.shopping-form{gap:7px}.shopping-form button{padding:0 11px}.shopping-item{align-items:flex-start}.shopping-item button{font-size:10px;padding:8px}}
