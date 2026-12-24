@@ -12,3 +12,5 @@
 
 .diagnostic-button{border:1px solid #385779;background:#172338;color:#cfeaff;border-radius:20px;padding:9px 14px;font:600 11px 'DM Sans';cursor:pointer;white-space:nowrap}.diagnostic-button:hover{border-color:#55b8ff;background:#1b2d46}.diagnostic-button:disabled{opacity:.55;cursor:wait}
 @media(max-width:420px){.diagnostic-button{font-size:10px;padding:8px 10px}}
+
+.diagnostic-result{width:min(850px,calc(100% - 40px));margin:14px auto 0;padding:14px 16px;border:1px solid #405675;border-radius:12px;background:#121d2d}.diagnostic-result[hidden]{display:none}.diagnostic-heading{font:700 12px Manrope;color:#cfeaff;margin-bottom:8px}.diagnostic-result pre{margin:0;color:#b9c8dc;font:11px/1.7 'DM Sans',sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}.diagnostic-result.failed{border-color:#9a555d;background:#28191f}.diagnostic-result.failed .diagnostic-heading{color:#ffb5bd}.diagnostic-result.succeeded{border-color:#367d69;background:#14251f}.diagnostic-result.succeeded .diagnostic-heading{color:#9be5c8}
