@@ -20,10 +20,10 @@
       <nav class="conversation-list" id="conversation-list" aria-label="Conversas salvas">
         <div class="conversation-empty">Carregando conversas…</div>
       </nav>
-      <div class="side-label">ESPAÇO DE TRABALHO</div>
-      <div class="side-item active"><span>◉</span> Assistente</div>
-      <div class="side-item muted"><span>⌁</span> Dispositivos <em>Em breve</em></div>
-      <div class="side-item muted"><span>◷</span> Rotinas <em>Em breve</em></div>
+      <div class="side-label">CONTROLE DA CASA</div>
+      <button class="side-item active" id="nav-overview" type="button"><span>⌂</span> Visão geral</button>
+      <button class="side-item" id="nav-devices" type="button"><span>⌁</span> Dispositivos</button>
+      <button class="side-item" id="nav-assistant" type="button"><span>◉</span> Assistente</button>
       <div class="sidebar-bottom">
         <div class="status-dot"></div>
         <div><strong>Modo de desenvolvimento</strong><small>Dispositivos desconectados</small></div>
@@ -32,36 +32,52 @@
     <main class="main-panel">
       <header class="topbar">
         <button class="mobile-menu" id="mobile-menu" aria-label="Abrir menu">☰</button>
-        <div><span class="eyebrow">HOME / ASSISTENTE</span><h1 id="chat-heading">Assistente</h1></div>
+        <div><span class="eyebrow" id="page-eyebrow">HOME / VISÃO GERAL</span><h1 id="chat-heading">Sua casa</h1></div>
         <button class="diagnostic-button" id="diagnostic-button" type="button">Testar conexão com IA</button>
       </header>
       <section class="diagnostic-result" id="diagnostic-result" hidden aria-live="polite">
         <div class="diagnostic-heading">Resultado do teste de conexão</div>
         <pre id="diagnostic-details"></pre>
       </section>
-      <section class="chat-area" aria-label="Conversa com a Home Intelligence">
+      <section class="home-dashboard" id="home-dashboard" aria-label="Painel de controle da casa">
+        <div class="dashboard-intro">
+          <div><span class="eyebrow">CENTRAL DE CONTROLE</span><h2>Seus dispositivos</h2><p>Acompanhe os aparelhos conectados à Home Intelligence.</p></div>
+          <button class="refresh-button" id="refresh-devices" type="button">↻ Atualizar</button>
+        </div>
+        <section class="connection-card" id="home-connection" aria-live="polite">
+          <div class="connection-indicator" id="connection-indicator"></div>
+          <div class="connection-copy"><strong id="connection-title">Verificando conexão…</strong><p id="connection-description">Consultando a integração com Home Assistant.</p></div>
+        </section>
+        <div class="device-summary" id="device-summary">
+          <div class="summary-card"><span>DISPOSITIVOS</span><strong id="device-count">—</strong></div>
+          <div class="summary-card"><span>INTEGRAÇÃO</span><strong id="integration-state">—</strong></div>
+        </div>
+        <div class="device-section-heading"><div><span class="eyebrow">SUA CASA</span><h3>Todos os dispositivos</h3></div><span class="device-count-label" id="device-count-label"></span></div>
+        <div class="device-groups" id="device-groups"><div class="device-empty">Carregando dispositivos…</div></div>
+        <p class="dashboard-note">Os controles serão habilitados quando a conexão e a confirmação de comandos estiverem prontas.</p>
+      </section>
+      <section class="chat-area" id="chat-area" aria-label="Conversa com a Home Intelligence" hidden>
         <div class="welcome" id="welcome">
           <div class="welcome-icon">H<span>i</span></div>
           <div class="eyebrow">SUA CASA, MAIS INTELIGENTE</div>
-          <h2>Olá! Como posso<br><span>ajudar hoje?</span></h2>
-          <p>Converse comigo, organize ideias e planeje o que você precisa para sua casa.</p>
+          <h2>Controle sua casa<br><span>por conversa.</span></h2>
+          <p>Peça para a Home Intelligence controlar dispositivos compatíveis usando linguagem natural.</p>
           <div class="suggestions">
-            <button class="suggestion" data-prompt="Me ajude a organizar as tarefas de casa.">Organizar tarefas <span>↗</span></button>
-            <button class="suggestion" data-prompt="Me dê ideias para deixar a casa mais prática.">Ideias para a casa <span>↗</span></button>
-            <button class="suggestion" data-prompt="Crie uma rotina simples para a semana.">Planejar minha semana <span>↗</span></button>
+            <button class="suggestion" data-prompt="Quais dispositivos estão conectados?">Ver dispositivos <span>↗</span></button>
+            <button class="suggestion" data-prompt="Acenda a luz da sala.">Acender uma luz <span>↗</span></button>
           </div>
         </div>
         <div class="messages" id="messages" aria-live="polite"></div>
       </section>
       <footer class="composer-wrap">
         <form class="composer" id="chat-form">
-          <textarea id="message-input" rows="1" maxlength="2000" placeholder="Converse com a Home Intelligence..." aria-label="Sua mensagem"></textarea>
+          <textarea id="message-input" rows="1" maxlength="2000" placeholder="Ex.: acenda a luz da sala..." aria-label="Sua mensagem"></textarea>
           <div class="composer-bottom">
             <span class="privacy-note"><span>●</span> Histórico salvo nesta instalação</span>
             <button class="send-button" id="send-button" type="submit" aria-label="Enviar mensagem">↑</button>
           </div>
         </form>
-        <p class="disclaimer">A Home Intelligence está em desenvolvimento e ainda não controla dispositivos reais.</p>
+        <p class="disclaimer">Ações reais só serão confirmadas após a integração executar e verificar o dispositivo.</p>
       </footer>
     </main>
   </div>
