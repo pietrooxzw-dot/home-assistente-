@@ -20,17 +20,8 @@ def test_chat_command_adds_and_lists_multiple_shopping_items(tmp_path, monkeypat
     assert "pão" in listed.lower()
 
 
-def test_chat_command_creates_and_completes_task(tmp_path, monkeypatch):
-    setup_database(tmp_path, monkeypatch)
-
-    created = main.handle_house_action("Crie uma tarefa para regar as plantas")
-    assert "tarefa adicionada" in created.lower()
-    assert len(house.list_tasks()) == 1
-
-    completed = main.handle_house_action("Conclua a tarefa regar as plantas")
-    assert "tarefa concluída" in completed.lower()
-    assert house.list_tasks() == []
-    assert len(house.list_tasks("done")) == 1
+def test_task_requests_are_not_handled_as_house_features():
+    assert main.handle_house_action("Crie uma tarefa para regar as plantas") is None
 
 
 def test_exact_user_phrase_adds_leite_to_shopping_list(tmp_path, monkeypatch):
