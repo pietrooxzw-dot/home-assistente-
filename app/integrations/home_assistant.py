@@ -12,7 +12,7 @@ from app.core.config import settings
 
 SUPPORTED_DOMAINS = {"light", "fan", "media_player"}
 SAFE_SERVICES = {"turn_on", "turn_off"}
-_ENTITY_ID = re.compile(r"^(light|fan|media_player)\\.[a-z0-9_]+$")
+_ENTITY_ID = re.compile(r"^(light|fan|media_player)\.[a-z0-9_]+$")
 
 
 class HomeAssistantUnavailable(RuntimeError):
