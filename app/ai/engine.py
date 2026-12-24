@@ -68,11 +68,17 @@ class AIEngine:
             else:
                 code, message = "UNKNOWN_ERROR", "O teste falhou com um erro inesperado. O diagnóstico registrou apenas o tipo do erro."
 
+            cause = getattr(error, "__cause__", None)
+            cause_type = type(cause).__name__ if cause else None
+            cause_message = str(cause).replace("\\n", " ")[:180] if cause else None
+
             result = {
                 "ok": False,
                 "code": code,
                 "message": message,
                 "error_type": error_name,
+                "cause_type": cause_type,
+                "cause_message": cause_message,
                 "model": settings.groq_model,
                 "latency_ms": round((perf_counter() - started) * 1000),
             }
