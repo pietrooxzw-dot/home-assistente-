@@ -18,7 +18,7 @@ from app.actions.house import (
 )
 from app.integrations.home_assistant import home_assistant
 from app.memory.store import (
-    delete_memory, get_full_history, get_history, get_memories,
+    delete_memory, get_full_history, get_history, get_memories, get_recent_actions,
     initialize_memory, list_conversations, save_memory, save_turn,
 )
 
@@ -110,6 +110,12 @@ def conversation(conversation_id: UUID):
 @app.get("/api/memory", dependencies=[Depends(require_access)])
 def memory():
     return {"memories": get_memories()}
+
+
+@app.get("/api/home/actions", dependencies=[Depends(require_access)])
+def home_actions():
+    """Return recent device-control audit records without credentials."""
+    return {"actions": get_recent_actions(30)}
 
 
 @app.get("/api/house/shopping", dependencies=[Depends(require_access)])
