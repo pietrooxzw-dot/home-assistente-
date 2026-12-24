@@ -110,7 +110,7 @@ def handle_house_action(message: str) -> str | None:
 
     # Shopping list: add an item.
     match = re.match(
-        r"^(?:adicione|adiciona|coloque|coloca|inclua|inclui)\\s+(.+?)\\s+(?:na|à|a)\\s+lista(?:\\s+de\\s+compras)?[.!?]*$",
+        r"^(?:adicione|adiciona|coloque|coloca|inclua|inclui)\s+(.+?)\s+(?:na|à|a)\s+lista(?:\s+de\s+compras)?[.!?]*$",
         lower, re.IGNORECASE,
     )
     if match:
@@ -126,14 +126,14 @@ def handle_house_action(message: str) -> str | None:
         items = list_shopping_items("pending")
         if not items:
             return "Sua lista de compras está vazia no momento."
-        return "Itens pendentes da lista de compras:\\n" + "\\n".join(
+        return "Itens pendentes da lista de compras:\n" + "\n".join(
             f"- {item['name']}" for item in items
         )
 
     match = re.match(
-        r"^(?:marque|marca|assinale)\\s+(.+?)\\s+como\\s+comprad[oa]s?[.!?]*$",
+        r"^(?:marque|marca|assinale)\s+(.+?)\s+como\s+comprad[oa]s?[.!?]*$",
         text, re.IGNORECASE,
-    ) or re.match(r"^já comprei\\s+(.+?)[.!?]*$", text, re.IGNORECASE)
+    ) or re.match(r"^já comprei\s+(.+?)[.!?]*$", text, re.IGNORECASE)
     if match:
         item_name = match.group(1).strip(" .!?")
         item = mark_shopping_item_bought(item_name)
@@ -142,7 +142,7 @@ def handle_house_action(message: str) -> str | None:
 
     # Tasks: add, list, and complete.
     match = re.match(
-        r"^(?:crie|cria|adicione|adiciona)\\s+(?:uma\\s+)?tarefa(?:\\s+para)?\\s+(.+?)[.!?]*$",
+        r"^(?:crie|cria|adicione|adiciona)\s+(?:uma\s+)?tarefa(?:\s+para)?\s+(.+?)[.!?]*$",
         text, re.IGNORECASE,
     )
     if match:
@@ -157,12 +157,12 @@ def handle_house_action(message: str) -> str | None:
         tasks = list_tasks("pending")
         if not tasks:
             return "Você não tem tarefas pendentes."
-        return "Suas tarefas pendentes:\\n" + "\\n".join(
+        return "Suas tarefas pendentes:\n" + "\n".join(
             f"- {task['title']}" for task in tasks
         )
 
     match = re.match(
-        r"^(?:conclua|concluir|finalize|finalizar|marque)\\s+(?:a\\s+)?tarefa\\s+(.+?)(?:\\s+como\\s+conclu[ií]da?)?[.!?]*$",
+        r"^(?:conclua|concluir|finalize|finalizar|marque)\s+(?:a\s+)?tarefa\s+(.+?)(?:\s+como\s+conclu[ií]da?)?[.!?]*$",
         text, re.IGNORECASE,
     )
     if match:
