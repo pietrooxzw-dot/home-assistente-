@@ -107,6 +107,7 @@ def handle_house_action(message: str) -> str | None:
 
     text = " ".join(message.strip().split())
     lower = text.casefold()
+    normalized = lower.strip(" .!?")
 
     # Shopping list: add an item.
     match = re.match(
@@ -131,7 +132,7 @@ def handle_house_action(message: str) -> str | None:
             parts.append("Já estavam na lista: " + ", ".join(f"**{name}**" for name in existing) + ".")
         return " ".join(parts)
 
-    if lower in ("lista de compras", "o que falta comprar", "o que precisamos comprar",
+    if normalized in ("lista de compras", "o que falta comprar", "o que precisamos comprar",
                  "mostre a lista de compras", "listar compras"):
         items = list_shopping_items("pending")
         if not items:
@@ -162,7 +163,7 @@ def handle_house_action(message: str) -> str | None:
         task = add_task(title)
         return f"Tarefa adicionada: **{task['title']}**."
 
-    if lower in ("minhas tarefas", "quais são minhas tarefas", "quais sao minhas tarefas",
+    if normalized in ("minhas tarefas", "quais são minhas tarefas", "quais sao minhas tarefas",
                  "listar tarefas", "o que tenho para fazer", "o que tenho pra fazer"):
         tasks = list_tasks("pending")
         if not tasks:
