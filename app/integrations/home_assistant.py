@@ -64,7 +64,7 @@ class HomeAssistantBridge:
         for attempt in range(5):
             if attempt: time.sleep(.35)
             device=self.get_device(entity_id)
-            if device["state"]==expected:
+            if (device["state"]==expected or (domain=="media_player" and service=="turn_on" and device["state"] in {"idle","playing","paused","buffering"})):
                 return {"accepted":True,"verified":True,**device}
         return {"accepted":True,"verified":False,**device,"expected_state":expected}
 
