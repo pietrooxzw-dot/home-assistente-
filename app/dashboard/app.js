@@ -4,6 +4,8 @@ const messages=document.getElementById("messages");
 const welcome=document.getElementById("welcome");
 const sendButton=document.getElementById("send-button");
 const diagnosticButton=document.getElementById("diagnostic-button");
+const diagnosticResult=document.getElementById("diagnostic-result");
+const diagnosticDetails=document.getElementById("diagnostic-details");
 const toast=document.getElementById("toast");
 const sidebar=document.getElementById("sidebar");
 const conversationList=document.getElementById("conversation-list");
@@ -94,13 +96,29 @@ document.getElementById("new-chat").addEventListener("click",startNewChat);
 document.getElementById("mobile-menu").addEventListener("click",()=>sidebar.classList.toggle("open"));
 diagnosticButton.addEventListener("click",async()=>{
   diagnosticButton.disabled=true;diagnosticButton.textContent="Testando…";
+  diagnosticResult.hidden=false;
+  diagnosticDetails.textContent="Executando teste real com a Groq…";
   try{
     const response=await apiFetch("/api/diagnostics/ai");
     const data=await response.json();
     if(!response.ok)throw new Error(data.detail||"Não foi possível executar o diagnóstico.");
-    const timing=Number.isFinite(data.latency_ms)?` (${data.latency_ms} ms)`:"";
-    notify((data.ok?"Conexão confirmada: ":"Diagnóstico: ")+data.message+timing);
-  }catch(error){notify(error.message||"Falha ao executar o diagnóstico.")}
+    const lines=[
+      "Resultado: "+(data.ok?"SUCESSO":"FALHA"),
+      "Código: "+(data.code||"NÃO INFORMADO"),
+      "Detalhe: "+(data.message||"Sem descrição"),
+      data.error_type?"Tipo técnico: "+data.error_type:null,
+      data.http_status?"HTTP: "+data.http_status:null,
+      data.model?"Modelo: "+data.model:null,
+      Number.isFinite(data.latency_ms)?"Tempo: "+data.latency_ms+" ms":null
+    ].filter(Boolean);
+    diagnosticDetails.textContent=lines.join("\\n");
+    diagnosticResult.classList.toggle("failed",!data.ok);
+    diagnosticResult.classList.toggle("succeeded",!!data.ok);
+    diagnosticResult.scrollIntoView({behavior:"smooth",block:"nearest"});
+  }catch(error){
+    diagnosticResult.classList.add("failed");
+    diagnosticDetails.textContent="Não foi possível executar o diagnóstico.\\nDetalhe: "+(error.message||"Erro desconhecido");
+  }
   finally{diagnosticButton.disabled=false;diagnosticButton.textContent="Testar conexão com IA"}
 });
 
