@@ -117,7 +117,7 @@ def handle_house_action(message: str) -> str | None:
         item = text[match.start(1):match.end(1)].strip(" .!?")
         if not item:
             return "Qual item você quer adicionar à lista de compras?"
-        item_names = [part.strip(" .!?") for part in re.split(r",|\\s+e\\s+", item, flags=re.IGNORECASE)]
+        item_names = [part.strip(" .!?") for part in re.split(r",|\s+e\s+", item, flags=re.IGNORECASE)]
         item_names = [name for name in item_names if name]
         if not item_names:
             return "Qual item você quer adicionar à lista de compras?"
