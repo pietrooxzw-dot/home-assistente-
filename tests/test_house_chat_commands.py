@@ -31,3 +31,14 @@ def test_chat_command_creates_and_completes_task(tmp_path, monkeypatch):
     assert "tarefa concluída" in completed.lower()
     assert house.list_tasks() == []
     assert len(house.list_tasks("done")) == 1
+
+
+def test_exact_user_phrase_adds_leite_to_shopping_list(tmp_path, monkeypatch):
+    setup_database(tmp_path, monkeypatch)
+
+    reply = main.handle_house_action("Adicione leite à lista de compras.")
+
+    assert "leite" in reply.lower()
+    items = house.list_shopping_items()
+    assert len(items) == 1
+    assert items[0]["name"].casefold() == "leite"
