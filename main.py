@@ -13,8 +13,8 @@ from pydantic import BaseModel, Field
 from app.ai.engine import ai_engine
 from app.core.config import settings
 from app.actions.house import (
-    add_shopping_item, add_task, complete_task, initialize_house_actions,
-    list_shopping_items, list_tasks, mark_shopping_item_bought,
+    add_shopping_item, initialize_house_actions, list_shopping_items,
+    mark_shopping_item_bought,
 )
 from app.integrations.home_assistant import home_assistant
 from app.memory.store import (
@@ -111,10 +111,6 @@ def conversation(conversation_id: UUID):
 def memory():
     return {"memories": get_memories()}
 
-@app.get("/api/house/tasks", dependencies=[Depends(require_access)])
-def house_tasks():
-    return {"tasks": list_tasks("pending"), "completed": list_tasks("done")}
-
 
 @app.get("/api/house/shopping", dependencies=[Depends(require_access)])
 def house_shopping():
@@ -187,37 +183,6 @@ def handle_house_action(message: str) -> str | None:
         item = mark_shopping_item_bought(item_name)
         return (f"Marquei **{item['name']}** como comprado."
                 if item else f"Não encontrei um único item pendente correspondente a **{item_name}**. Confira a lista de compras.")
-
-    # Tasks: add, list, and complete.
-    match = re.match(
-        r"^(?:crie|cria|adicione|adiciona)\s+(?:uma\s+)?tarefa(?:\s+para)?\s+(.+?)[.!?]*$",
-        text, re.IGNORECASE,
-    )
-    if match:
-        title = match.group(1).strip(" .!?")
-        if not title:
-            return "Qual tarefa você quer adicionar?"
-        task = add_task(title)
-        return f"Tarefa adicionada: **{task['title']}**."
-
-    if normalized in ("minhas tarefas", "quais são minhas tarefas", "quais sao minhas tarefas",
-                 "listar tarefas", "o que tenho para fazer", "o que tenho pra fazer"):
-        tasks = list_tasks("pending")
-        if not tasks:
-            return "Você não tem tarefas pendentes."
-        return "Suas tarefas pendentes:\n" + "\n".join(
-            f"- {task['title']}" for task in tasks
-        )
-
-    match = re.match(
-        r"^(?:conclua|concluir|finalize|finalizar|marque)\s+(?:a\s+)?tarefa\s+(.+?)(?:\s+como\s+conclu[ií]da?)?[.!?]*$",
-        text, re.IGNORECASE,
-    )
-    if match:
-        title = match.group(1).strip(" .!?")
-        task = complete_task(title)
-        return (f"Tarefa concluída: **{task['title']}**."
-                if task else f"Não encontrei uma única tarefa pendente correspondente a **{title}**.")
 
     return None
 
