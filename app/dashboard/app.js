@@ -8,6 +8,14 @@ const diagnosticResult=document.getElementById("diagnostic-result");
 const diagnosticDetails=document.getElementById("diagnostic-details");
 const toast=document.getElementById("toast");
 const sidebar=document.getElementById("sidebar");
+const sidebarBackdrop=document.getElementById("sidebar-backdrop");
+const mobileMenu=document.getElementById("mobile-menu");
+function setSidebarOpen(open){
+  sidebar.classList.toggle("open",open);
+  sidebarBackdrop.classList.toggle("visible",open);
+  mobileMenu.setAttribute("aria-expanded",String(open));
+  mobileMenu.setAttribute("aria-label",open?"Fechar menu":"Abrir menu");
+}
 const conversationList=document.getElementById("conversation-list");
 const heading=document.getElementById("chat-heading");
 let conversationId=localStorage.getItem("home-intelligence-conversation")||null;
@@ -39,7 +47,7 @@ function setBusy(busy){sendButton.disabled=busy;input.disabled=busy;sendButton.t
 function showWelcome(){messages.replaceChildren();welcome.hidden=false;heading.textContent="Assistente"}
 function startNewChat(){
   conversationId=null;localStorage.removeItem("home-intelligence-conversation");
-  showWelcome();renderConversationList();sidebar.classList.remove("open");input.focus();
+  showWelcome();renderConversationList();setSidebarOpen(false);input.focus();
 }
 async function loadConversation(id){
   try{
@@ -52,7 +60,7 @@ async function loadConversation(id){
     for(const item of data.messages)addMessage(item.role,item.content);
     const selected=[...conversationList.querySelectorAll("[data-id]")].find(el=>el.dataset.id===conversationId);
     heading.textContent=selected?.dataset.title||"Conversa";
-    sidebar.classList.remove("open");
+    setSidebarOpen(false);
     renderConversationList();
   }catch(error){
     localStorage.removeItem("home-intelligence-conversation");conversationId=null;showWelcome();
@@ -93,7 +101,9 @@ input.addEventListener("input",()=>{input.style.height="auto";input.style.height
 input.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();form.requestSubmit()}});
 document.querySelectorAll(".suggestion").forEach(button=>button.addEventListener("click",()=>sendMessage(button.dataset.prompt)));
 document.getElementById("new-chat").addEventListener("click",startNewChat);
-document.getElementById("mobile-menu").addEventListener("click",()=>sidebar.classList.toggle("open"));
+mobileMenu.addEventListener("click",()=>setSidebarOpen(!sidebar.classList.contains("open")));
+sidebarBackdrop.addEventListener("click",()=>setSidebarOpen(false));
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&sidebar.classList.contains("open"))setSidebarOpen(false)});
 diagnosticButton.addEventListener("click",async()=>{
   diagnosticButton.disabled=true;diagnosticButton.textContent="Testando…";
   diagnosticResult.hidden=false;
