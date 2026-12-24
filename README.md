@@ -1,6 +1,6 @@
 # Home Intelligence
 
-Assistente doméstica pessoal em desenvolvimento, com foco em conversar em português e, futuramente, integrar dispositivos compatíveis com segurança.
+Central de controle doméstico com IA, focada em comandar dispositivos compatíveis por linguagem natural. A lista de compras é uma função secundária.
 
 ## Estado atual
 
@@ -11,7 +11,8 @@ Assistente doméstica pessoal em desenvolvimento, com foco em conversar em portu
 - O usuário pode guardar fatos com `Lembre que ...`, listar com `O que você lembra?` e apagar com `Esqueça que ...`.
 - A IA recebe as 12 mensagens mais recentes da conversa aberta e as informações da memória central.
 - Integração Groq pela API compatível com OpenAI; modelo padrão `openai/gpt-oss-20b`.
-- A aplicação ainda **não controla dispositivos reais**.
+- Lista de compras integrada ao chat e ao painel, com armazenamento SQLite.
+- A aplicação ainda **não controla dispositivos reais pelo chat**.
 
 ## Variáveis de ambiente
 
@@ -20,6 +21,9 @@ Configure no serviço de hospedagem:
 - `GROQ_API_KEY`: chave privada da API Groq.
 - `APP_ACCESS_PASSWORD`: senha privada para acessar conversas e memória. Não compartilhe essa senha nem a envie pelo chat.
 - `DATABASE_PATH`: caminho do banco SQLite. Em um disco persistente do Render montado em `/var/data`, use `/var/data/home_intelligence.db`.
+- `HOME_ASSISTANT_URL`: endereço privado/seguro da API do Home Assistant (quando a conexão remota estiver pronta).
+- `HOME_ASSISTANT_TOKEN`: token de acesso do Home Assistant. Mantenha-o somente como segredo do servidor.
+- `HOME_ASSISTANT_TIMEOUT`: tempo limite das chamadas ao Home Assistant, em segundos (padrão: 5).
 
 A API de conversas e memória exige a senha configurada em `APP_ACCESS_PASSWORD`. O painel solicita a senha e a mantém apenas na sessão atual do navegador.
 
