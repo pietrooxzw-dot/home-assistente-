@@ -59,6 +59,10 @@ class ChatResponse(BaseModel):
     mode: str = "text"
 
 
+class ShoppingItemRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+
+
 @app.get("/")
 def root():
     return FileResponse(DASHBOARD_DIR / "index.html")
@@ -115,6 +119,23 @@ def house_tasks():
 @app.get("/api/house/shopping", dependencies=[Depends(require_access)])
 def house_shopping():
     return {"items": list_shopping_items("pending"), "bought": list_shopping_items("bought")}
+
+
+@app.post("/api/house/shopping", dependencies=[Depends(require_access)])
+def create_shopping_item(payload: ShoppingItemRequest):
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(status_code=422, detail="Informe o nome do produto.")
+    item, created = add_shopping_item(name)
+    return {"item": item, "created": created}
+
+
+@app.post("/api/house/shopping/{item_name}/bought", dependencies=[Depends(require_access)])
+def buy_shopping_item(item_name: str):
+    item = mark_shopping_item_bought(item_name)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Item pendente não encontrado.")
+    return {"item": item}
 
 
 def handle_house_action(message: str) -> str | None:
