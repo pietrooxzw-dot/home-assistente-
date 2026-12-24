@@ -138,3 +138,106 @@ diagnosticButton.addEventListener("click",async()=>{
   await renderConversationList();
   if(conversationId)await loadConversation(conversationId);
 })();
+
+
+// Home dashboard: reads only real Home Assistant data.
+const homeDashboard=document.getElementById("home-dashboard");
+const chatArea=document.getElementById("chat-area");
+const pageEyebrow=document.getElementById("page-eyebrow");
+const navOverview=document.getElementById("nav-overview");
+const navDevices=document.getElementById("nav-devices");
+const navAssistant=document.getElementById("nav-assistant");
+const refreshDevices=document.getElementById("refresh-devices");
+const connectionTitle=document.getElementById("connection-title");
+const connectionDescription=document.getElementById("connection-description");
+const connectionIndicator=document.getElementById("connection-indicator");
+const deviceCount=document.getElementById("device-count");
+const integrationState=document.getElementById("integration-state");
+const deviceCountLabel=document.getElementById("device-count-label");
+const deviceGroups=document.getElementById("device-groups");
+
+function showSection(section){
+  const isChat=section==="assistant";
+  homeDashboard.hidden=isChat;
+  chatArea.hidden=!isChat;
+  diagnosticButton.hidden=!isChat;
+  pageEyebrow.textContent=isChat?"HOME / ASSISTENTE":"HOME / "+(section==="devices"?"DISPOSITIVOS":"VISÃO GERAL");
+  heading.textContent=isChat?"Assistente":section==="devices"?"Dispositivos":"Sua casa";
+  navOverview.classList.toggle("active",section==="overview");
+  navDevices.classList.toggle("active",section==="devices");
+  navAssistant.classList.toggle("active",isChat);
+  if(!isChat)loadHomeDevices();
+  else input.focus();
+}
+navOverview.addEventListener("click",()=>{showSection("overview");setSidebarOpen(false)});
+navDevices.addEventListener("click",()=>{showSection("devices");setSidebarOpen(false)});
+navAssistant.addEventListener("click",()=>{showSection("assistant");setSidebarOpen(false)});
+refreshDevices.addEventListener("click",loadHomeDevices);
+
+const domainLabels={light:"Iluminação",fan:"Ventilação",media_player:"TVs e entretenimento"};
+const stateLabels={on:"Ligado",off:"Desligado",unavailable:"Indisponível",unknown:"Estado desconhecido",playing:"Reproduzindo",paused:"Pausado",idle:"Em espera",standby:"Em espera"};
+function renderDeviceGroups(devices){
+  deviceGroups.replaceChildren();
+  if(!devices.length){
+    const empty=document.createElement("div");empty.className="device-empty";
+    empty.innerHTML="<strong>Nenhum dispositivo encontrado</strong><p>Quando o Home Assistant estiver conectado e descobrir aparelhos compatíveis, eles aparecerão aqui. Nenhum dispositivo foi cadastrado manualmente.</p>";
+    deviceGroups.append(empty);deviceCountLabel.textContent="0 encontrados";return;
+  }
+  const groups=new Map();
+  for(const device of devices){if(!groups.has(device.domain))groups.set(device.domain,[]);groups.get(device.domain).push(device)}
+  for(const [domain,items] of groups){
+    const section=document.createElement("section");section.className="device-group";
+    const title=document.createElement("h4");title.textContent=domainLabels[domain]||domain;section.append(title);
+    const grid=document.createElement("div");grid.className="device-grid";
+    for(const device of items){
+      const card=document.createElement("article");card.className="device-card";
+      const icon=document.createElement("div");icon.className="device-icon";icon.textContent=domain==="light"?"✦":domain==="fan"?"◌":"▣";
+      const info=document.createElement("div");info.className="device-info";
+      const name=document.createElement("strong");name.textContent=device.name||device.entity_id;
+      const state=document.createElement("span");state.className="device-state";state.textContent=stateLabels[device.state]||device.state||"Desconhecido";
+      info.append(name,state);card.append(icon,info);grid.append(card);
+    }
+    section.append(grid);deviceGroups.append(section);
+  }
+  deviceCountLabel.textContent=devices.length+" encontrados";
+}
+async function loadHomeDevices(){
+  refreshDevices.disabled=true;refreshDevices.textContent="Atualizando…";
+  connectionTitle.textContent="Verificando conexão…";
+  connectionDescription.textContent="Consultando o Home Assistant.";
+  connectionIndicator.className="connection-indicator";
+  try{
+    const [statusResponse,devicesResponse]=await Promise.all([
+      apiFetch("/api/home/status"),apiFetch("/api/home/devices")
+    ]);
+    const status=await statusResponse.json();
+    if(!statusResponse.ok)throw new Error(status.detail||"Falha ao consultar a conexão.");
+    integrationState.textContent=status.reachable?"Conectado":status.configured?"Sem conexão":"Não configurado";
+    if(status.reachable){
+      connectionTitle.textContent="Home Assistant conectado";
+      connectionDescription.textContent="A integração respondeu. A lista abaixo mostra os dispositivos compatíveis encontrados.";
+      connectionIndicator.classList.add("connected");
+    }else if(!status.configured){
+      connectionTitle.textContent="Home Assistant ainda não configurado";
+      connectionDescription.textContent="Conecte sua instalação do Home Assistant para descobrir os dispositivos da casa.";
+      connectionIndicator.classList.add("disconnected");
+    }else{
+      connectionTitle.textContent="Home Assistant não está acessível";
+      connectionDescription.textContent=status.message||"Verifique o endereço, a rede e a autenticação da integração.";
+      connectionIndicator.classList.add("disconnected");
+    }
+    if(!devicesResponse.ok){
+      const error=await devicesResponse.json();throw new Error(error.detail||"Não foi possível carregar os dispositivos.");
+    }
+    const data=await devicesResponse.json();const devices=Array.isArray(data.devices)?data.devices:[];
+    deviceCount.textContent=String(devices.length);renderDeviceGroups(devices);
+  }catch(error){
+    integrationState.textContent="Erro";
+    connectionTitle.textContent="Não foi possível consultar os dispositivos";
+    connectionDescription.textContent=error.message||"Tente novamente em instantes.";
+    connectionIndicator.classList.add("disconnected");
+    deviceCount.textContent="—";
+    deviceGroups.replaceChildren();const empty=document.createElement("div");empty.className="device-empty";empty.textContent="A lista de dispositivos não pôde ser carregada.";deviceGroups.append(empty);
+  }finally{refreshDevices.disabled=false;refreshDevices.textContent="↻ Atualizar"}
+}
+showSection("overview");
