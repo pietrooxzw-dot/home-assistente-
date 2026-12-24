@@ -117,9 +117,19 @@ def handle_house_action(message: str) -> str | None:
         item = text[match.start(1):match.end(1)].strip(" .!?")
         if not item:
             return "Qual item você quer adicionar à lista de compras?"
-        saved, created = add_shopping_item(item)
-        return (f"Adicionei **{saved['name']}** à lista de compras."
-                if created else f"**{saved['name']}** já está na lista de compras.")
+        item_names = [part.strip(" .!?") for part in re.split(r",|\\s+e\\s+", item, flags=re.IGNORECASE)]
+        item_names = [name for name in item_names if name]
+        if not item_names:
+            return "Qual item você quer adicionar à lista de compras?"
+        results = [add_shopping_item(name) for name in item_names]
+        added = [saved["name"] for saved, created in results if created]
+        existing = [saved["name"] for saved, created in results if not created]
+        parts = []
+        if added:
+            parts.append("Adicionei " + ", ".join(f"**{name}**" for name in added) + " à lista de compras.")
+        if existing:
+            parts.append("Já estavam na lista: " + ", ".join(f"**{name}**" for name in existing) + ".")
+        return " ".join(parts)
 
     if lower in ("lista de compras", "o que falta comprar", "o que precisamos comprar",
                  "mostre a lista de compras", "listar compras"):
