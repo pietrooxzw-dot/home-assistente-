@@ -153,9 +153,7 @@ def handle_house_action(message: str) -> str | None:
         items = list_shopping_items("pending")
         if not items:
             return "Sua lista de compras está vazia no momento."
-        return "Itens pendentes da lista de compras:
-" + "
-".join(
+        return "Itens pendentes da lista de compras:\n" + "\n".join(
             f"- {item['name']}" for item in items
         )
 
@@ -186,9 +184,7 @@ def handle_house_action(message: str) -> str | None:
         tasks = list_tasks("pending")
         if not tasks:
             return "Você não tem tarefas pendentes."
-        return "Suas tarefas pendentes:
-" + "
-".join(
+        return "Suas tarefas pendentes:\n" + "\n".join(
             f"- {task['title']}" for task in tasks
         )
 
@@ -247,10 +243,8 @@ def chat(payload: ChatRequest):
             saved = get_memories()
             answer = ("Ainda não há informações salvas na memória central."
                       if not saved else
-                      "Estas são as informações que você pediu para guardar:
-"
-                      + "
-".join(f"- {item['fact']}" for item in saved))
+                      "Estas são as informações que você pediu para guardar:\n"
+                      + "\n".join(f"- {item['fact']}" for item in saved))
             save_turn(session_id, message, answer)
             return ChatResponse(reply=answer, conversation_id=conversation_id)
 
