@@ -31,3 +31,17 @@ def test_history_is_isolated_between_conversations(tmp_path, monkeypatch):
         {"role": "user", "content": "Mensagem A"},
         {"role": "assistant", "content": "Resposta A"},
     ]
+
+
+def test_device_action_audit_is_persistent(tmp_path, monkeypatch):
+    database = tmp_path / "test_memory.db"
+    monkeypatch.setattr(store.settings, "database_path", str(database))
+
+    store.initialize_memory()
+    store.save_action("light.sala", "turn_on", True, '{"verified": true}')
+
+    actions = store.get_recent_actions()
+    assert len(actions) == 1
+    assert actions[0]["entity_id"] == "light.sala"
+    assert actions[0]["action"] == "turn_on"
+    assert actions[0]["success"] is True
