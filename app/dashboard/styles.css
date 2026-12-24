@@ -14,3 +14,47 @@
 @media(max-width:420px){.diagnostic-button{font-size:10px;padding:8px 10px}}
 
 .diagnostic-result{width:min(850px,calc(100% - 40px));margin:14px auto 0;padding:14px 16px;border:1px solid #405675;border-radius:12px;background:#121d2d}.diagnostic-result[hidden]{display:none}.diagnostic-heading{font:700 12px Manrope;color:#cfeaff;margin-bottom:8px}.diagnostic-result pre{margin:0;color:#b9c8dc;font:11px/1.7 'DM Sans',sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}.diagnostic-result.failed{border-color:#9a555d;background:#28191f}.diagnostic-result.failed .diagnostic-heading{color:#ffb5bd}.diagnostic-result.succeeded{border-color:#367d69;background:#14251f}.diagnostic-result.succeeded .diagnostic-heading{color:#9be5c8}
+
+
+/* Home control dashboard */
+[hidden]{display:none!important}
+.side-item{width:100%;border:0;background:transparent;text-align:left;font:500 13px 'DM Sans';cursor:pointer}
+.side-item:hover{background:#151f30}
+.topbar .diagnostic-button{border:1px solid var(--line);background:#151e2d;color:#cbd8eb;border-radius:9px;padding:10px 13px;font:600 11px 'DM Sans';cursor:pointer}
+.home-dashboard{width:min(1000px,calc(100% - 40px));margin:0 auto;flex:1;padding:48px 0 36px}
+.dashboard-intro{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:25px}
+.dashboard-intro h2{font:800 clamp(27px,4vw,38px) Manrope;letter-spacing:-1.2px;margin:8px 0}
+.dashboard-intro p{font-size:13px;color:var(--muted);margin:0}
+.refresh-button{border:1px solid #34445d;background:#172338;color:#d9eaff;border-radius:9px;padding:10px 13px;font:600 11px 'DM Sans';cursor:pointer;white-space:nowrap}
+.refresh-button:disabled{opacity:.55;cursor:wait}
+.connection-card{display:flex;align-items:center;gap:14px;border:1px solid var(--line);background:linear-gradient(110deg,#141e2e,#111827);border-radius:13px;padding:17px 19px;margin-bottom:17px}
+.connection-indicator{width:10px;height:10px;flex-shrink:0;border-radius:50%;background:#9aa7ba;box-shadow:0 0 0 5px #9aa7ba18}
+.connection-indicator.connected{background:#45d6a0;box-shadow:0 0 0 5px #45d6a018}
+.connection-indicator.disconnected{background:#e4a85e;box-shadow:0 0 0 5px #e4a85e18}
+.connection-copy strong{font:700 13px Manrope}.connection-copy p{font-size:11px;color:var(--muted);margin:5px 0 0;line-height:1.5}
+.device-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 35px}
+.summary-card{background:#111927;border:1px solid var(--line);border-radius:11px;padding:15px 17px}
+.summary-card span{display:block;font-size:9px;letter-spacing:1.3px;color:#7f8da4}
+.summary-card strong{display:block;font:700 22px Manrope;margin-top:8px}
+.device-section-heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:15px}
+.device-section-heading h3{font:700 19px Manrope;margin:6px 0 0}
+.device-count-label{font-size:10px;color:var(--muted)}
+.device-groups{display:flex;flex-direction:column;gap:23px}
+.device-group h4{font:600 12px Manrope;color:#b9c8dc;margin:0 0 10px}
+.device-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.device-card{display:flex;align-items:center;gap:12px;padding:15px;background:#121a28;border:1px solid var(--line);border-radius:11px;min-width:0}
+.device-icon{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:#1b2a40;color:#8bcfff;font-size:19px;flex-shrink:0}
+.device-info{min-width:0}.device-info strong{display:block;font:600 12px Manrope;overflow-wrap:anywhere}
+.device-state{display:block;color:#91a0b5;font-size:10px;margin-top:5px}
+.device-empty{padding:25px 20px;border:1px dashed #344158;background:#111927;border-radius:12px;text-align:center;color:#a8b5c8;font-size:12px;line-height:1.6}
+.device-empty strong{display:block;color:#e5edf9;font:700 14px Manrope;margin-bottom:6px}
+.device-empty p{max-width:430px;margin:0 auto;color:var(--muted)}
+.dashboard-note{text-align:center;color:#6e7b91;font-size:10px;margin:22px 0 0}
+@media(max-width:650px){
+ .home-dashboard{padding:30px 0 25px}
+ .dashboard-intro{align-items:flex-start}
+ .dashboard-intro p{max-width:240px;line-height:1.5}
+ .device-grid{grid-template-columns:1fr}
+ .device-summary{margin-bottom:27px}
+ .topbar .diagnostic-button{margin-left:auto;padding:9px;font-size:9px}
+}
