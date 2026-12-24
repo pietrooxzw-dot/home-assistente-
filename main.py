@@ -16,7 +16,7 @@ from app.actions.house import (
     add_shopping_item, add_task, complete_task, initialize_house_actions,
     list_shopping_items, list_tasks, mark_shopping_item_bought,
 )
-from app.memory.store import (
+from app.integrations.home_assistant import home_assistant\nfrom app.memory.store import (
     delete_memory, get_full_history, get_history, get_memories,
     initialize_memory, list_conversations, save_memory, save_turn,
 )
@@ -74,7 +74,7 @@ def diagnose_ai():
     return ai_engine.diagnose()
 
 
-@app.get("/api/conversations", dependencies=[Depends(require_access)])
+@app.get("/api/home/status", dependencies=[Depends(require_access)])\ndef home_status():\n    """Report whether the Home Assistant bridge is configured and reachable."""\n    return home_assistant.status()\n\n\n@app.get("/api/home/devices", dependencies=[Depends(require_access)])\ndef home_devices():\n    """List only supported smart-home device classes; never expose raw HA state."""\n    try:\n        return {"devices": home_assistant.list_devices()}\n    except RuntimeError as error:\n        raise HTTPException(status_code=503, detail=str(error))\n\n\n@app.get("/api/conversations", dependencies=[Depends(require_access)])
 def conversations():
     return {"conversations": list_conversations()}
 
