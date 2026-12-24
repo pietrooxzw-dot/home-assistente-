@@ -150,6 +150,7 @@ const navDevices=document.getElementById("nav-devices");
 const navShopping=document.getElementById("nav-shopping");
 const devicePanel=document.getElementById("device-panel");
 const shoppingPanel=document.getElementById("shopping-panel");
+const composerWrap=document.getElementById("composer-wrap");
 const navAssistant=document.getElementById("nav-assistant");
 const refreshDevices=document.getElementById("refresh-devices");
 const connectionTitle=document.getElementById("connection-title");
@@ -164,6 +165,7 @@ function showSection(section){
   const isChat=section==="assistant";
   homeDashboard.hidden=isChat;
   chatArea.hidden=!isChat;
+  composerWrap.hidden=!isChat;
   devicePanel.hidden=section==="shopping";
   shoppingPanel.hidden=section!=="shopping";
   diagnosticButton.hidden=!isChat;
