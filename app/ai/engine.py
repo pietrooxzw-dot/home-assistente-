@@ -1,4 +1,6 @@
 """AI conversation engine using Groq's OpenAI-compatible chat API."""
+from time import perf_counter
+
 from openai import OpenAI
 from app.core.config import settings
 from app.memory.store import Memory, Message
@@ -23,6 +25,60 @@ class AIEngine:
                    base_url="https://api.groq.com/openai/v1")
             if settings.groq_api_key else None
         )
+
+    def diagnose(self) -> dict:
+        """Perform a real, short Groq inference request and return safe diagnostics."""
+        if not self.client:
+            return {
+                "ok": False,
+                "code": "AI_NOT_CONFIGURED",
+                "message": "A chave GROQ_API_KEY não está configurada no serviço.",
+            }
+
+        started = perf_counter()
+        try:
+            diagnostic_client = self.client.with_options(timeout=12.0, max_retries=0)
+            diagnostic_client.chat.completions.create(
+                model=settings.groq_model,
+                messages=[{"role": "user", "content": "Responda apenas: OK"}],
+                max_completion_tokens=32,
+            )
+            return {
+                "ok": True,
+                "code": "GROQ_OK",
+                "message": "A Groq recebeu a solicitação e o modelo respondeu.",
+                "model": settings.groq_model,
+                "latency_ms": round((perf_counter() - started) * 1000),
+            }
+        except Exception as error:
+            error_name = type(error).__name__
+            status_code = getattr(error, "status_code", None)
+            if error_name in ("APIConnectionError", "APITimeoutError", "ConnectError", "ReadTimeout"):
+                code, message = "CONNECTION_ERROR", "O servidor não conseguiu estabelecer ou concluir a conexão com a Groq."
+            elif error_name == "AuthenticationError" or status_code == 401:
+                code, message = "INVALID_API_KEY", "A Groq recusou a autenticação. Confira a variável GROQ_API_KEY no Render."
+            elif error_name == "PermissionDeniedError" or status_code == 403:
+                code, message = "PERMISSION_DENIED", "A Groq recusou a permissão para esta solicitação."
+            elif error_name == "NotFoundError" or status_code == 404:
+                code, message = "MODEL_NOT_FOUND", "O modelo configurado não foi encontrado ou não está disponível."
+            elif error_name == "RateLimitError" or status_code == 429:
+                code, message = "RATE_LIMIT", "A Groq limitou a solicitação. Pode ser limite de uso ou capacidade temporária."
+            elif isinstance(status_code, int) and status_code >= 500:
+                code, message = "PROVIDER_ERROR", "A Groq respondeu com um erro interno."
+            else:
+                code, message = "UNKNOWN_ERROR", "O teste falhou com um erro inesperado. O diagnóstico registrou apenas o tipo do erro."
+
+            result = {
+                "ok": False,
+                "code": code,
+                "message": message,
+                "error_type": error_name,
+                "model": settings.groq_model,
+                "latency_ms": round((perf_counter() - started) * 1000),
+            }
+            if isinstance(status_code, int):
+                result["http_status"] = status_code
+            return result
 
     def reply(self, message: str, history: list[Message] | None = None,
               memories: list[Memory] | None = None) -> str:
