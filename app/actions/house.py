@@ -1,4 +1,4 @@
-"""Persistent household actions: tasks and shopping list."""
+"""Persistent shopping-list actions for Home Intelligence."""
 import sqlite3
 from pathlib import Path
 
@@ -16,16 +16,6 @@ def _connect():
 def initialize_house_actions() -> None:
     with _connect() as db:
         db.execute("""
-            CREATE TABLE IF NOT EXISTS house_tasks (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                title TEXT NOT NULL,
-                status TEXT NOT NULL DEFAULT 'pending'
-                    CHECK(status IN ('pending', 'done')),
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                completed_at TEXT
-            )
-        """)
-        db.execute("""
             CREATE TABLE IF NOT EXISTS shopping_items (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL COLLATE NOCASE UNIQUE,
@@ -35,47 +25,6 @@ def initialize_house_actions() -> None:
                 bought_at TEXT
             )
         """)
-
-
-def add_task(title: str) -> dict:
-    title = title.strip()[:160]
-    with _connect() as db:
-        cur = db.execute("INSERT INTO house_tasks (title) VALUES (?)", (title,))
-        row = db.execute("SELECT * FROM house_tasks WHERE id = ?", (cur.lastrowid,)).fetchone()
-    return dict(row)
-
-
-def list_tasks(status: str = "pending") -> list[dict]:
-    with _connect() as db:
-        rows = db.execute(
-            "SELECT * FROM house_tasks WHERE status = ? ORDER BY id DESC", (status,)
-        ).fetchall()
-    return [dict(row) for row in rows]
-
-
-def complete_task(query: str) -> dict | None:
-    query = query.strip()
-    with _connect() as db:
-        row = db.execute(
-            """SELECT * FROM house_tasks
-               WHERE status = 'pending' AND lower(title) = lower(?)
-               ORDER BY id DESC LIMIT 1""", (query,)
-        ).fetchone()
-        if row is None:
-            matches = db.execute(
-                """SELECT * FROM house_tasks
-                   WHERE status = 'pending' AND lower(title) LIKE lower(?)
-                   ORDER BY id DESC LIMIT 2""", (f"%{query}%",)
-            ).fetchall()
-            if len(matches) != 1:
-                return None
-            row = matches[0]
-        db.execute(
-            "UPDATE house_tasks SET status='done', completed_at=CURRENT_TIMESTAMP WHERE id=?",
-            (row["id"],)
-        )
-        updated = db.execute("SELECT * FROM house_tasks WHERE id=?", (row["id"],)).fetchone()
-    return dict(updated)
 
 
 def add_shopping_item(name: str) -> tuple[dict, bool]:
