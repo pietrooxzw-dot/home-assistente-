@@ -13,7 +13,7 @@ class Settings:
     app_host: str = os.getenv("APP_HOST", "127.0.0.1")
     app_port: int = int(os.getenv("APP_PORT", "8000"))
     database_path: str = os.getenv("DATABASE_PATH", "data/home_intelligence.db")
-    app_access_password: str | None = os.getenv("APP_ACCESS_PASSWORD") or None
+    app_access_password: str | None = os.getenv("APP_ACCESS_PASSWORD") or None\n    home_assistant_url: str | None = (os.getenv("HOME_ASSISTANT_URL") or "").strip().rstrip("/") or None\n    home_assistant_token: str | None = (os.getenv("HOME_ASSISTANT_TOKEN") or "").strip() or None\n    home_assistant_timeout: float = float(os.getenv("HOME_ASSISTANT_TIMEOUT", "5"))
 
 
 settings = Settings()
