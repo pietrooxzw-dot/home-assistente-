@@ -55,8 +55,12 @@ class AIEngine:
         messages.extend({"role":m["role"],"content":m["content"]} for m in (history or [])[-12:] if m.get("role") in ("user","assistant"))
         messages.append({"role":"user","content":message})
         tools=HOME_TOOLS if home_assistant.configured else None
+        request_options={"model":settings.groq_model,"messages":messages,"max_completion_tokens":900}
+        if tools:
+            request_options["tools"]=tools
+            request_options["tool_choice"]="auto"
         for _ in range(5):
-            response=self.client.chat.completions.create(model=settings.groq_model,messages=messages,tools=tools,tool_choice="auto" if tools else None,max_completion_tokens=900)
+            response=self.client.chat.completions.create(**request_options)
             assistant=response.choices[0].message
             calls=assistant.tool_calls or []
             if not calls: return (assistant.content or "").strip()
