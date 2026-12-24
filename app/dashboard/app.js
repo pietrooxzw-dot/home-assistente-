@@ -111,13 +111,13 @@ diagnosticButton.addEventListener("click",async()=>{
       data.model?"Modelo: "+data.model:null,
       Number.isFinite(data.latency_ms)?"Tempo: "+data.latency_ms+" ms":null
     ].filter(Boolean);
-    diagnosticDetails.textContent=lines.join("\\n");
+    diagnosticDetails.textContent=lines.join("\n");
     diagnosticResult.classList.toggle("failed",!data.ok);
     diagnosticResult.classList.toggle("succeeded",!!data.ok);
     diagnosticResult.scrollIntoView({behavior:"smooth",block:"nearest"});
   }catch(error){
     diagnosticResult.classList.add("failed");
-    diagnosticDetails.textContent="Não foi possível executar o diagnóstico.\\nDetalhe: "+(error.message||"Erro desconhecido");
+    diagnosticDetails.textContent="Não foi possível executar o diagnóstico.\nDetalhe: "+(error.message||"Erro desconhecido");
   }
   finally{diagnosticButton.disabled=false;diagnosticButton.textContent="Testar conexão com IA"}
 });
