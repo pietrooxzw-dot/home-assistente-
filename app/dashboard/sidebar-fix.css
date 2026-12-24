@@ -1,0 +1,18 @@
+/* Mobile sidebar dismissal controls */
+.sidebar-backdrop{display:none}
+@media(max-width:760px){
+  .sidebar-backdrop.visible{
+    display:block;
+    position:fixed;
+    inset:0;
+    z-index:4;
+    width:100%;
+    height:100%;
+    padding:0;
+    border:0;
+    background:rgba(3,7,14,.62);
+    cursor:pointer;
+  }
+  .sidebar{z-index:5}
+  .mobile-menu{position:relative;z-index:6}
+}
