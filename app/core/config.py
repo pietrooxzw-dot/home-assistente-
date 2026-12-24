@@ -8,7 +8,7 @@ load_dotenv()
 class Settings:
     app_name: str = "Home Intelligence"
     app_version: str = "0.4.0"
-    groq_api_key: str | None = os.getenv("GROQ_API_KEY") or None
+    groq_api_key: str | None = (os.getenv("GROQ_API_KEY") or "").strip() or None
     groq_model: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
     app_host: str = os.getenv("APP_HOST", "127.0.0.1")
     app_port: int = int(os.getenv("APP_PORT", "8000"))
