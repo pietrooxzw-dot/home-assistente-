@@ -40,3 +40,26 @@ def test_tool_control_records_verified_result(tmp_path, monkeypatch):
 def test_unknown_tool_does_not_execute():
     result = engine.ai_engine._run_tool("executar_qualquer_coisa", "{}")
     assert result == {"ok": False, "error": "Ferramenta desconhecida."}
+
+
+
+def test_reply_omits_tool_options_when_home_assistant_is_not_configured(monkeypatch):
+    captured = {}
+
+    def fake_create(**kwargs):
+        captured.update(kwargs)
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content="Olá!", tool_calls=None))]
+        )
+
+    fake_client = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=fake_create))
+    )
+    monkeypatch.setattr(engine.ai_engine, "client", fake_client)
+    monkeypatch.setattr(engine, "home_assistant", SimpleNamespace(configured=False))
+
+    answer = engine.ai_engine.reply("Olá, Home")
+
+    assert answer == "Olá!"
+    assert "tools" not in captured
+    assert "tool_choice" not in captured
