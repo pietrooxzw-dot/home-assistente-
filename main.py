@@ -16,7 +16,8 @@ from app.actions.house import (
     add_shopping_item, add_task, complete_task, initialize_house_actions,
     list_shopping_items, list_tasks, mark_shopping_item_bought,
 )
-from app.integrations.home_assistant import home_assistant\nfrom app.memory.store import (
+from app.integrations.home_assistant import home_assistant
+from app.memory.store import (
     delete_memory, get_full_history, get_history, get_memories,
     initialize_memory, list_conversations, save_memory, save_turn,
 )
@@ -74,7 +75,22 @@ def diagnose_ai():
     return ai_engine.diagnose()
 
 
-@app.get("/api/home/status", dependencies=[Depends(require_access)])\ndef home_status():\n    """Report whether the Home Assistant bridge is configured and reachable."""\n    return home_assistant.status()\n\n\n@app.get("/api/home/devices", dependencies=[Depends(require_access)])\ndef home_devices():\n    """List only supported smart-home device classes; never expose raw HA state."""\n    try:\n        return {"devices": home_assistant.list_devices()}\n    except RuntimeError as error:\n        raise HTTPException(status_code=503, detail=str(error))\n\n\n@app.get("/api/conversations", dependencies=[Depends(require_access)])
+@app.get("/api/home/status", dependencies=[Depends(require_access)])
+def home_status():
+    """Report whether the Home Assistant bridge is configured and reachable."""
+    return home_assistant.status()
+
+
+@app.get("/api/home/devices", dependencies=[Depends(require_access)])
+def home_devices():
+    """List only supported smart-home device classes; never expose raw HA state."""
+    try:
+        return {"devices": home_assistant.list_devices()}
+    except RuntimeError as error:
+        raise HTTPException(status_code=503, detail=str(error))
+
+
+@app.get("/api/conversations", dependencies=[Depends(require_access)])
 def conversations():
     return {"conversations": list_conversations()}
 
@@ -137,7 +153,9 @@ def handle_house_action(message: str) -> str | None:
         items = list_shopping_items("pending")
         if not items:
             return "Sua lista de compras está vazia no momento."
-        return "Itens pendentes da lista de compras:\n" + "\n".join(
+        return "Itens pendentes da lista de compras:
+" + "
+".join(
             f"- {item['name']}" for item in items
         )
 
@@ -168,7 +186,9 @@ def handle_house_action(message: str) -> str | None:
         tasks = list_tasks("pending")
         if not tasks:
             return "Você não tem tarefas pendentes."
-        return "Suas tarefas pendentes:\n" + "\n".join(
+        return "Suas tarefas pendentes:
+" + "
+".join(
             f"- {task['title']}" for task in tasks
         )
 
@@ -227,8 +247,10 @@ def chat(payload: ChatRequest):
             saved = get_memories()
             answer = ("Ainda não há informações salvas na memória central."
                       if not saved else
-                      "Estas são as informações que você pediu para guardar:\n"
-                      + "\n".join(f"- {item['fact']}" for item in saved))
+                      "Estas são as informações que você pediu para guardar:
+"
+                      + "
+".join(f"- {item['fact']}" for item in saved))
             save_turn(session_id, message, answer)
             return ChatResponse(reply=answer, conversation_id=conversation_id)
 
